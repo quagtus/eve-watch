@@ -1,0 +1,51 @@
+<div class="nav-char-group" data-char-id="{{ char.character_id }}">
+    <div class="flex items-center gap-2.5 px-3 py-2 rounded-eve-sm text-[13px] font-medium text-eve-muted cursor-pointer transition-all duration-200 hover:bg-eve-accent-hover hover:text-eve-text"
+         onclick="toggleNavChar(this)">
+        <img src="{{ char.portrait_url_32 }}" alt=""
+             class="w-5 h-5 rounded-full ring-1 ring-eve-border flex-shrink-0">
+        <span class="truncate text-xs">{{ char.character_name }}</span>
+        <span class="material-icons text-sm ml-auto text-eve-muted nav-char-arrow">expand_more</span>
+    </div>
+    <div class="nav-char-submenu pl-3">
+        <a href="{% url 'characters:character_detail' char.character_id %}"
+           class="flex items-center gap-2 px-3 py-1.5 rounded-eve-sm text-[11px] no-underline transition-all duration-200 {% if request.resolver_match.url_name == 'character_detail' and request.resolver_match.kwargs.character_id == char.character_id %}text-eve-accent bg-eve-accent-dim{% else %}text-eve-muted hover:bg-eve-accent-hover hover:text-eve-text{% endif %}">
+            <span class="material-icons text-sm">person</span> Overview
+        </a>
+        <a href="{% url 'characters:character_skills' char.character_id %}"
+           class="flex items-center gap-2 px-3 py-1.5 rounded-eve-sm text-[11px] no-underline transition-all duration-200 {% if request.resolver_match.url_name == 'character_skills' and request.resolver_match.kwargs.character_id == char.character_id %}text-eve-accent bg-eve-accent-dim{% else %}text-eve-muted hover:bg-eve-accent-hover hover:text-eve-text{% endif %}">
+            <span class="material-icons text-sm">school</span> Skills
+        </a>
+        <a href="{% url 'characters:character_wallet_view' char.character_id %}"
+           class="flex items-center gap-2 px-3 py-1.5 rounded-eve-sm text-[11px] no-underline transition-all duration-200 {% if request.resolver_match.url_name == 'character_wallet_view' and request.resolver_match.kwargs.character_id == char.character_id %}text-eve-accent bg-eve-accent-dim{% else %}text-eve-muted hover:bg-eve-accent-hover hover:text-eve-text{% endif %}">
+            <span class="material-icons text-sm">account_balance_wallet</span> Wallet
+        </a>
+        <a href="{% url 'characters:character_orders' char.character_id %}"
+           class="flex items-center gap-2 px-3 py-1.5 rounded-eve-sm text-[11px] no-underline transition-all duration-200 {% if request.resolver_match.url_name == 'character_orders' and request.resolver_match.kwargs.character_id == char.character_id %}text-eve-accent bg-eve-accent-dim{% else %}text-eve-muted hover:bg-eve-accent-hover hover:text-eve-text{% endif %}">
+            <span class="material-icons text-sm">store</span> Market Orders
+        </a>
+        <a href="{% url 'characters:character_contracts_view' char.character_id %}"
+           class="flex items-center gap-2 px-3 py-1.5 rounded-eve-sm text-[11px] no-underline transition-all duration-200 {% if request.resolver_match.url_name == 'character_contracts_view' and request.resolver_match.kwargs.character_id == char.character_id %}text-eve-accent bg-eve-accent-dim{% else %}text-eve-muted hover:bg-eve-accent-hover hover:text-eve-text{% endif %}">
+            <span class="material-icons text-sm">description</span> Contracts
+        </a>
+        <a href="{% url 'characters:character_assets_view' char.character_id %}"
+           class="flex items-center gap-2 px-3 py-1.5 rounded-eve-sm text-[11px] no-underline transition-all duration-200 {% if request.resolver_match.url_name == 'character_assets_view' and request.resolver_match.kwargs.character_id == char.character_id %}text-eve-accent bg-eve-accent-dim{% else %}text-eve-muted hover:bg-eve-accent-hover hover:text-eve-text{% endif %}">
+            <span class="material-icons text-sm">inventory_2</span> Assets
+        </a>
+        <a href="{% url 'characters:character_fittings' char.character_id %}"
+           class="flex items-center gap-2 px-3 py-1.5 rounded-eve-sm text-[11px] no-underline transition-all duration-200 {% if request.resolver_match.url_name == 'character_fittings' and request.resolver_match.kwargs.character_id == char.character_id or request.resolver_match.url_name == 'character_fitting_detail' and request.resolver_match.kwargs.character_id == char.character_id %}text-eve-accent bg-eve-accent-dim{% else %}text-eve-muted hover:bg-eve-accent-hover hover:text-eve-text{% endif %}">
+            <span class="material-icons text-sm">handyman</span> Fittings
+        </a>
+        <a href="{% url 'planetary:overview' char.character_id %}"
+           class="flex items-center gap-2 px-3 py-1.5 rounded-eve-sm text-[11px] no-underline transition-all duration-200 {% if request.resolver_match.url_name == 'overview' and request.resolver_match.app_name == 'planetary' and request.resolver_match.kwargs.character_id == char.character_id %}text-eve-accent bg-eve-accent-dim{% else %}text-eve-muted hover:bg-eve-accent-hover hover:text-eve-text{% endif %}">
+            <span class="material-icons text-sm">public</span> Planets
+        </a>
+        <a href="{% url 'mail:inbox' char.character_id %}"
+           class="flex items-center gap-2 px-3 py-1.5 rounded-eve-sm text-[11px] no-underline transition-all duration-200 {% if request.resolver_match.app_name == 'mail' and request.resolver_match.kwargs.character_id == char.character_id %}text-eve-accent bg-eve-accent-dim{% else %}text-eve-muted hover:bg-eve-accent-hover hover:text-eve-text{% endif %}">
+            <span class="material-icons text-sm">mail</span> Mail
+        </a>
+        <a href="{% url 'notifications:settings' char.character_id %}"
+           class="flex items-center gap-2 px-3 py-1.5 rounded-eve-sm text-[11px] no-underline transition-all duration-200 {% if request.resolver_match.app_name == 'notifications' and request.resolver_match.kwargs.character_id == char.character_id %}text-eve-accent bg-eve-accent-dim{% else %}text-eve-muted hover:bg-eve-accent-hover hover:text-eve-text{% endif %}">
+            <span class="material-icons text-sm">notifications</span> Notifications
+        </a>
+    </div>
+</div>

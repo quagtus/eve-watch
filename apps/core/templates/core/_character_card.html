@@ -1,0 +1,45 @@
+<a href="{% url 'characters:character_detail' char.character_id %}"
+   class="block eve-glass rounded-eve-card border border-eve-border shadow-eve-sm no-underline text-inherit transition-all duration-300 hover:shadow-eve-md hover:border-eve-accent overflow-hidden">
+    <div class="flex items-center gap-2.5 px-2.5 py-2.5 eve-gradient text-white relative">
+        <div class="absolute inset-0 bg-gradient-to-r from-black/20 to-transparent"></div>
+        <img src="{{ char.portrait_url }}" alt="{{ char.character_name }}"
+             class="w-9 h-9 rounded-sm ring-1 ring-white/20 flex-shrink-0 relative z-10">
+        <div class="flex flex-col min-w-0 relative z-10">
+            <span class="text-[13px] font-semibold truncate tracking-tight">{{ char.character_name }}</span>
+            {% if char.corporation_name %}
+                <span class="text-[10px] opacity-80 flex items-center gap-1 leading-tight">
+                    <span class="truncate font-mono">{{ char.corporation_name }}{% if char.alliance_name %}
+                        {{ char.alliance_name }}{% endif %}</span>
+                    {% if char.corporation_logo_url %}
+                        <img src="{{ char.corporation_logo_url }}" alt="" class="w-5 h-5 rounded flex-shrink-0">
+                    {% endif %}
+              </span>
+            {% endif %}
+        </div>
+    </div>
+    <div class="px-1 py-1 flex flex-col">
+        <div class="flex items-center gap-1 px-2 py-1 rounded-eve-sm transition-colors duration-200"
+             hx-get="{% url 'characters:character_wallet' char.character_id %}" hx-trigger="load" hx-swap="innerHTML">
+            <span class="material-icons text-base text-eve-muted flex-shrink-0">account_balance_wallet</span>
+            <span class="text-xs font-medium font-mono"><span class="material-icons eve-spin text-xs text-eve-muted">sync</span></span>
+        </div>
+        <div class="flex items-center gap-1 px-2 py-1 rounded-eve-sm transition-colors duration-200"
+             hx-get="{% url 'characters:character_skill_points' char.character_id %}" hx-trigger="load"
+             hx-swap="innerHTML">
+            <span class="material-icons text-base text-eve-muted flex-shrink-0">stars</span>
+            <span class="text-xs font-medium font-mono"><span class="material-icons eve-spin text-xs text-eve-muted">sync</span></span>
+        </div>
+        <div class="flex items-center gap-1 px-2 py-1 rounded-eve-sm transition-colors duration-200"
+             hx-get="{% url 'characters:character_skill_queue' char.character_id %}" hx-trigger="load"
+             hx-swap="innerHTML">
+            <span class="material-icons text-base text-eve-muted flex-shrink-0">school</span>
+            <span class="text-xs font-medium font-mono"><span class="material-icons eve-spin text-xs text-eve-muted">sync</span></span>
+        </div>
+        <div class="flex items-center gap-1 px-2 py-1 rounded-eve-sm transition-colors duration-200"
+             hx-get="{% url 'characters:character_location' char.character_id %}" hx-trigger="load" hx-swap="innerHTML">
+            <span class="material-icons text-base text-eve-muted flex-shrink-0">location_on</span>
+            <span class="text-xs font-medium"><span
+                    class="material-icons eve-spin text-xs text-eve-muted">sync</span></span>
+        </div>
+    </div>
+</a>

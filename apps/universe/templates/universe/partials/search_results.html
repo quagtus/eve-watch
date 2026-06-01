@@ -1,0 +1,20 @@
+{% if query %}
+    <div class="flex flex-col">
+        {% for type in results %}
+            <div class="flex items-center gap-2.5 px-3 py-2 cursor-pointer transition-colors hover:bg-eve-panel"
+                 hx-get="{% url 'universe:type_detail' type.type_id %}"
+                 hx-target="#detail-panel"
+                 hx-swap="innerHTML"
+                 onclick="if(typeof closeMobileTree==='function')closeMobileTree()">
+                <img src="{{ type.icon_url }}?size=32" alt="" class="w-6 h-6 rounded flex-shrink-0" loading="lazy"
+                     onerror="this.style.display='none'">
+                <div class="flex flex-col min-w-0">
+                    <span class="text-sm font-medium truncate">{{ type.name }}</span>
+                    <span class="text-[0.7rem] text-eve-muted truncate">{{ type.group.name }} &middot; {{ type.category.name }}</span>
+                </div>
+            </div>
+        {% empty %}
+            <p class="text-sm text-eve-muted p-3">No results for "{{ query }}"</p>
+        {% endfor %}
+    </div>
+{% endif %}

@@ -1,0 +1,57 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual environment
+venv/
+.venv/
+env/
+
+# Environment variables
+.env
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Django
+*.sqlite3
+staticfiles/
+media/
+
+# Docker
+docker-compose.override.yml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Tailwind standalone CLI binary
+tailwindcss
+
+# Coverage
+htmlcov/
+.coverage
+.coverage.*
+
+# pytest
+.pytest_cache/
+.env
+db.sqlite3
+
+# AI helper artifacts
+.claude/
+CLAUDE.md
+
+# Internal docs (keep only the public-facing ones)
+docs/*
+!docs/screenshots/
+!docs/screenshots/**

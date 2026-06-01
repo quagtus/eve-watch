@@ -1,0 +1,35 @@
+<div class="flex flex-wrap items-center gap-2">
+    {% for binding in bound_characters %}
+        <div class="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-full bg-eve-surface border border-eve-border text-xs">
+            <img src="{{ binding.character.portrait_url_32 }}" class="w-4 h-4 rounded-full" alt="">
+            <span class="font-medium truncate max-w-[100px]">{{ binding.character.character_name }}</span>
+            <button hx-post="{% url 'planner:unbind_character' plan.id %}"
+                    hx-vals='{"character_id": "{{ binding.character.character_id }}"}'
+                    hx-target="#bound-characters"
+                    class="material-icons text-xs text-eve-muted hover:text-eve-negative cursor-pointer bg-transparent border-none p-0 leading-none"
+                    title="Remove">close</button>
+        </div>
+    {% endfor %}
+
+    <div class="relative inline-block">
+        <button onclick="this.nextElementSibling.classList.toggle('hidden')"
+                class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-eve-panel border border-eve-border text-xs text-eve-muted hover:text-eve-text cursor-pointer transition-colors"
+                title="Bind character">
+            <span class="material-icons text-sm">add</span>
+        </button>
+        <div class="hidden absolute top-full left-0 mt-1 z-10 bg-eve-surface border border-eve-border rounded-lg shadow-xl min-w-[180px] py-1">
+            {% for char in characters %}
+                <button hx-post="{% url 'planner:bind_character' plan.id %}"
+                        hx-vals='{"character_id": "{{ char.character_id }}"}'
+                        hx-target="#bound-characters"
+                        class="flex items-center gap-2 w-full px-3 py-1.5 text-xs text-left hover:bg-eve-panel cursor-pointer bg-transparent border-none text-eve-text">
+                    <img src="{{ char.portrait_url_32 }}" class="w-4 h-4 rounded-full" alt="">
+                    {{ char.character_name }}
+                </button>
+            {% endfor %}
+            {% if not characters %}
+                <div class="px-3 py-2 text-xs text-eve-muted">No characters available</div>
+            {% endif %}
+        </div>
+    </div>
+</div>

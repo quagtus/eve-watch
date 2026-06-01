@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% block title %}{{ character.character_name }} Notifications - EVE WATCH{% endblock %}
+
+{% block content %}
+<div class="p-6 max-w-[900px]">
+  <!-- Header -->
+  <div class="flex items-center gap-4 mb-6">
+    <img src="{{ character.portrait_url }}" alt="" class="w-14 h-14 rounded-full shadow-sm flex-shrink-0">
+    <div>
+      <h2 class="text-xl font-medium leading-tight">{{ character.character_name }}</h2>
+      <p class="text-sm text-eve-muted mt-0.5">Notification Settings</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+    <!-- ntfy.sh channel -->
+    <div class="bg-eve-surface rounded-xl border border-eve-border shadow-sm overflow-hidden">
+      <div class="px-4 py-3 border-b border-eve-border flex items-center gap-2">
+        <span class="material-icons text-lg text-eve-accent">notifications</span>
+        <h3 class="text-sm font-medium">ntfy.sh</h3>
+        {% if ntfy_channel and ntfy_channel.is_active %}
+        <span class="ml-auto text-[0.65rem] font-medium uppercase px-2 py-0.5 rounded-full bg-eve-positive/10 text-eve-positive">Active</span>
+        {% endif %}
+      </div>
+      <form hx-post="{% url 'notifications:save_channel' character.character_id %}"
+            hx-target="#ntfy-status"
+            hx-swap="innerHTML"
+            class="p-4 space-y-3">
+        {% csrf_token %}
+        <input type="hidden" name="channel_type" value="ntfy">
+
+        <div>
+          <label class="block text-xs font-medium text-eve-muted mb-1">Server URL</label>
+          <input type="url" name="ntfy_server"
+                 value="{{ ntfy_channel.ntfy_server|default:'https://ntfy.sh' }}"
+                 placeholder="https://ntfy.sh"
+                 class="w-full px-3 py-2 text-sm rounded-lg bg-eve-bg border border-eve-border text-eve-text placeholder:text-eve-muted focus:outline-none focus:border-eve-accent">
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-eve-muted mb-1">Topic</label>
+          <input type="text" name="ntfy_topic"
+                 value="{{ ntfy_channel.ntfy_topic|default:'' }}"
+                 placeholder="eve-dashboard-alerts"
+                 class="w-full px-3 py-2 text-sm rounded-lg bg-eve-bg border border-eve-border text-eve-text placeholder:text-eve-muted focus:outline-none focus:border-eve-accent">
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input type="checkbox" name="is_active" id="ntfy-active"
+                 {% if ntfy_channel.is_active or not ntfy_channel %}checked{% endif %}
+                 class="accent-[var(--eve-accent)]">
+          <label for="ntfy-active" class="text-xs text-eve-muted">Enable this channel</label>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="submit"
+                  class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-eve-accent text-white text-xs font-medium cursor-pointer transition-opacity hover:opacity-90 border-none">
+            Save
+          </button>
+          {% if ntfy_channel %}
+          <button type="button"
+                  hx-post="{% url 'notifications:delete_channel' character.character_id 'ntfy' %}"
+                  hx-confirm="Remove ntfy channel?"
+                  hx-swap="none"
+                  class="text-xs text-eve-negative hover:underline cursor-pointer bg-transparent border-none font-[inherit]">
+            Remove
+          </button>
+          {% endif %}
+          <span id="ntfy-status" class="ml-auto"></span>
+        </div>
+      </form>
+    </div>
+
+    <!-- Discord channel -->
+    <div class="bg-eve-surface rounded-xl border border-eve-border shadow-sm overflow-hidden">
+      <div class="px-4 py-3 border-b border-eve-border flex items-center gap-2">
+        <span class="material-icons text-lg" style="color: #5865F2">forum</span>
+        <h3 class="text-sm font-medium">Discord Webhook</h3>
+        {% if discord_channel and discord_channel.is_active %}
+        <span class="ml-auto text-[0.65rem] font-medium uppercase px-2 py-0.5 rounded-full bg-eve-positive/10 text-eve-positive">Active</span>
+        {% endif %}
+      </div>
+      <form hx-post="{% url 'notifications:save_channel' character.character_id %}"
+            hx-target="#discord-status"
+            hx-swap="innerHTML"
+            class="p-4 space-y-3">
+        {% csrf_token %}
+        <input type="hidden" name="channel_type" value="discord">
+
+        <div>
+          <label class="block text-xs font-medium text-eve-muted mb-1">Webhook URL</label>
+          <input type="url" name="discord_webhook_url"
+                 value="{{ discord_channel.discord_webhook_url|default:'' }}"
+                 placeholder="https://discord.com/api/webhooks/..."
+                 class="w-full px-3 py-2 text-sm rounded-lg bg-eve-bg border border-eve-border text-eve-text placeholder:text-eve-muted focus:outline-none focus:border-eve-accent">
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input type="checkbox" name="is_active" id="discord-active"
+                 {% if discord_channel.is_active or not discord_channel %}checked{% endif %}
+                 class="accent-[var(--eve-accent)]">
+          <label for="discord-active" class="text-xs text-eve-muted">Enable this channel</label>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="submit"
+                  class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-eve-accent text-white text-xs font-medium cursor-pointer transition-opacity hover:opacity-90 border-none">
+            Save
+          </button>
+          {% if discord_channel %}
+          <button type="button"
+                  hx-post="{% url 'notifications:delete_channel' character.character_id 'discord' %}"
+                  hx-confirm="Remove Discord channel?"
+                  hx-swap="none"
+                  class="text-xs text-eve-negative hover:underline cursor-pointer bg-transparent border-none font-[inherit]">
+            Remove
+          </button>
+          {% endif %}
+          <span id="discord-status" class="ml-auto"></span>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Test notification -->
+  <div class="bg-eve-surface rounded-xl border border-eve-border shadow-sm p-4 mb-6">
+    <div class="flex items-center gap-3">
+      <button hx-post="{% url 'notifications:test' character.character_id %}"
+              hx-target="#test-result"
+              hx-swap="innerHTML"
+              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-eve-panel border border-eve-border text-xs font-medium cursor-pointer transition-colors hover:bg-eve-border">
+        <span class="material-icons text-lg">send</span>
+        Send Test Notification
+      </button>
+      <span id="test-result"></span>
+    </div>
+  </div>
+
+  <!-- Event preferences -->
+  <div class="bg-eve-surface rounded-xl border border-eve-border shadow-sm overflow-hidden mb-6">
+    <div class="px-4 py-3 border-b border-eve-border">
+      <h3 class="text-sm font-medium">Event Preferences</h3>
+      <p class="text-xs text-eve-muted mt-0.5">Choose which events trigger notifications for this character.</p>
+    </div>
+    <form hx-post="{% url 'notifications:save_preferences' character.character_id %}"
+          hx-target="#pref-status"
+          hx-swap="innerHTML"
+          class="p-4">
+      {% csrf_token %}
+
+      <div class="space-y-3">
+        {% for pref in preferences %}
+        <div class="flex items-center gap-3 p-3 rounded-lg bg-eve-bg border border-eve-border">
+          <input type="checkbox" name="pref_{{ pref.event_type }}" id="pref_{{ pref.event_type }}"
+                 {% if pref.is_enabled %}checked{% endif %}
+                 class="accent-[var(--eve-accent)] flex-shrink-0">
+          <label for="pref_{{ pref.event_type }}" class="flex-1 cursor-pointer">
+            <div class="text-sm font-medium">{{ pref.get_event_type_display }}</div>
+            <div class="text-xs text-eve-muted">
+              {% if pref.event_type == 'extractor_expired' %}Notify when an extractor has gone offline.
+              {% elif pref.event_type == 'extractor_expiring' %}Notify before an extractor expires.
+              {% elif pref.event_type == 'contract_finished' %}Notify when a contract is completed.
+              {% elif pref.event_type == 'contract_expired' %}Notify when a contract expires, fails, or is rejected.
+              {% elif pref.event_type == 'skill_completed' %}Notify when a skill finishes training.
+              {% elif pref.event_type == 'skill_queue_empty' %}Notify when the training queue runs empty.
+              {% elif pref.event_type == 'no_learning_implants' %}Hourly reminder if no learning implants are plugged in.
+              {% elif pref.event_type == 'booster_expired' %}Notify when a manually-tracked booster wears off.
+              {% endif %}
+            </div>
+          </label>
+          {% if 'expiring' in pref.event_type %}
+          <div class="flex items-center gap-1.5 flex-shrink-0">
+            <input type="number" name="advance_{{ pref.event_type }}" value="{{ pref.advance_minutes }}"
+                   min="5" max="120" step="5"
+                   class="w-16 px-2 py-1 text-xs text-center rounded-lg bg-eve-surface border border-eve-border text-eve-text focus:outline-none focus:border-eve-accent">
+            <span class="text-xs text-eve-muted">min</span>
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="flex items-center gap-3 mt-4">
+        <button type="submit"
+                class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-eve-accent text-white text-xs font-medium cursor-pointer transition-opacity hover:opacity-90 border-none">
+          Save Preferences
+        </button>
+        <span id="pref-status"></span>
+      </div>
+    </form>
+  </div>
+
+  <!-- Recent notification log -->
+  {% if recent_logs %}
+  <div class="bg-eve-surface rounded-xl border border-eve-border shadow-sm overflow-hidden">
+    <div class="px-4 py-3 border-b border-eve-border">
+      <h3 class="text-sm font-medium">Recent Notifications</h3>
+    </div>
+    <div class="divide-y divide-eve-border">
+      {% for log in recent_logs %}
+      <div class="px-4 py-2.5 flex items-start gap-3">
+        <span class="material-icons text-lg flex-shrink-0 mt-0.5
+          {% if log.success %}text-eve-positive{% else %}text-eve-negative{% endif %}">
+          {% if log.success %}check_circle{% else %}error{% endif %}
+        </span>
+        <div class="flex-1 min-w-0">
+          <div class="text-sm font-medium truncate">{{ log.title }}</div>
+          <div class="text-xs text-eve-muted truncate">{{ log.message }}</div>
+        </div>
+        <div class="text-right flex-shrink-0">
+          <div class="text-[0.65rem] text-eve-muted">{{ log.sent_at|date:"M j, H:i" }}</div>
+          <div class="text-[0.65rem] text-eve-muted">{{ log.get_channel_type_display }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

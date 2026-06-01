@@ -1,0 +1,15 @@
+{% for group in market_groups %}
+    <div class="tree-node">
+        <div class="flex items-center gap-1.5 px-3 py-1.5 cursor-pointer transition-colors hover:bg-eve-panel select-none text-sm"
+             onclick="toggleBrowserNode(this, '{% url 'planner:browser_market_children' plan_id group.pk %}')">
+            <span class="material-icons text-base text-eve-muted tree-chevron transition-transform">chevron_right</span>
+            <span class="truncate flex-1">{{ group.name }}</span>
+            {% if group.child_count %}
+                <span class="text-[0.65rem] text-eve-muted font-mono">{{ group.child_count }}</span>
+            {% endif %}
+        </div>
+        <div class="tree-children hidden pl-3" data-loaded="false"></div>
+    </div>
+{% empty %}
+    <p class="text-xs text-eve-muted px-3 py-4 text-center">No market groups found</p>
+{% endfor %}

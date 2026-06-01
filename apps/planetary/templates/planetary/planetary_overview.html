@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}{{ character.character_name }} Planetary Industry - EVE WATCH{% endblock %}
+
+{% block content %}
+    <div class="p-6 max-w-[1200px]">
+        <!-- Header -->
+        <div class="flex items-center gap-4 mb-5">
+            <img src="{{ character.portrait_url }}" alt="" class="w-14 h-14 rounded-full shadow-sm flex-shrink-0">
+            <div>
+                <h2 class="text-xl font-medium leading-tight">{{ character.character_name }}</h2>
+                <p class="text-sm text-eve-muted mt-0.5">Planetary Industry</p>
+            </div>
+            <div class="ml-auto">
+                <button hx-post="{% url 'planetary:refresh' character.character_id %}"
+                        hx-swap="none"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-eve-surface border border-eve-border text-xs font-medium cursor-pointer transition-colors hover:bg-eve-panel">
+                    <span class="material-icons text-lg">refresh</span>
+                    Refresh
+                </button>
+            </div>
+        </div>
+
+        {% include "_partials/token_expired_warning.html" %}
+
+        <!-- Summary stats -->
+        {% if total_extractors > 0 %}
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+                <div class="bg-eve-surface rounded-xl border border-eve-border p-4 text-center">
+                    <div class="text-2xl font-bold font-mono">{{ colonies|length }}</div>
+                    <div class="text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted mt-1">Colonies</div>
+                </div>
+                <div class="bg-eve-surface rounded-xl border border-eve-border p-4 text-center">
+                    <div class="text-2xl font-bold font-mono text-eve-positive">{{ active_extractors }}</div>
+                    <div class="text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted mt-1">Active</div>
+                </div>
+                <div class="bg-eve-surface rounded-xl border border-eve-border p-4 text-center">
+                    <div class="text-2xl font-bold font-mono text-eve-warning">{{ expiring_extractors }}</div>
+                    <div class="text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted mt-1">Expiring Soon
+                    </div>
+                </div>
+                <div class="bg-eve-surface rounded-xl border border-eve-border p-4 text-center">
+                    <div class="text-2xl font-bold font-mono text-eve-negative">{{ expired_extractors }}</div>
+                    <div class="text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted mt-1">Expired</div>
+                </div>
+            </div>
+        {% endif %}
+
+        <!-- Colonies -->
+        {% if colonies %}
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {% for colony in colonies %}
+                    <div class="bg-eve-surface rounded-xl border border-eve-border shadow-sm overflow-hidden">
+                        <!-- Colony header -->
+                        <div class="eve-gradient px-4 py-3 flex items-center gap-3">
+                            <span class="material-icons text-2xl opacity-80">public</span>
+                            <div class="flex-1 min-w-0">
+                                <h3 class="font-medium text-sm text-white truncate">{{ colony.planet_name|default:colony.planet_id }}</h3>
+                                <p class="text-xs text-white/60">{{ colony.solar_system_name }}
+                                    &middot; {{ colony.planet_type_display }}</p>
+                            </div>
+                            <div class="flex items-center gap-2 text-xs text-white/70">
+                                <span title="Upgrade level">Lv{{ colony.upgrade_level }}</span>
+                                <span title="Total pins">{{ colony.num_pins }} pins</span>
+                            </div>
+                        </div>
+
+                        <!-- Extractors -->
+                        <div class="p-3">
+                            {% for ext in colony.extractors.all %}
+                                <div class="flex items-center gap-3 p-2.5 rounded-lg mb-1.5 last:mb-0
+          {% if ext.status == 'active' %}bg-eve-positive/5 border border-eve-positive/20
+          {% elif ext.status == 'expiring' %}bg-eve-warning/5 border border-eve-warning/20
+          {% else %}bg-eve-negative/5 border border-eve-negative/20{% endif %}">
+
+                                    <!-- Status icon -->
+                                    <span class="material-icons text-xl flex-shrink-0
+            {% if ext.status == 'active' %}text-eve-positive
+            {% elif ext.status == 'expiring' %}text-eve-warning
+            {% else %}text-eve-negative{% endif %}">
+            {% if ext.status == 'active' %}check_circle
+            {% elif ext.status == 'expiring' %}schedule
+            {% else %}cancel{% endif %}
+          </span>
+
+                                    <!-- Info -->
+                                    <div class="flex-1 min-w-0">
+                                        <div class="text-sm font-medium truncate">{{ ext.product_name|default:"Unknown Resource" }}</div>
+                                        <div class="text-[0.7rem] text-eve-muted">
+                                            {{ ext.head_count }} heads &middot;
+                                            {{ ext.qty_per_cycle|default:"?" }}/cycle
+                                        </div>
+                                    </div>
+
+                                    <!-- Timer -->
+                                    <div class="text-right flex-shrink-0">
+                                        {% if ext.expiry_time and ext.status != 'expired' %}
+                                            <div class="text-sm font-mono font-medium
+              {% if ext.status == 'expiring' %}text-eve-warning{% else %}text-eve-text{% endif %}"
+                                                 data-countdown="{{ ext.expiry_time|date:'c' }}">
+                                                --:--:--
+                                            </div>
+                                            <div class="text-[0.65rem] text-eve-muted">{{ ext.expiry_time|date:"M j, H:i" }}</div>
+                                        {% elif ext.status == 'expired' %}
+                                            <div class="text-sm font-medium text-eve-negative">Offline</div>
+                                            {% if ext.expiry_time %}
+                                                <div class="text-[0.65rem] text-eve-muted">{{ ext.expiry_time|date:"M j, H:i" }}</div>
+                                            {% endif %}
+                                        {% else %}
+                                            <div class="text-sm font-medium text-eve-muted">Idle</div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            {% empty %}
+                                <p class="text-xs text-eve-muted py-2 text-center">No extractors on this colony</p>
+                            {% endfor %}
+                        </div>
+
+                        <!-- Footer -->
+                        <div class="px-4 py-2 border-t border-eve-border text-[0.65rem] text-eve-muted flex justify-between">
+                            <span>Last update: {{ colony.last_update|date:"M j, H:i" }}</span>
+                            <button hx-get="{% url 'planetary:colony_detail' character.character_id colony.planet_id %}"
+                                    hx-target="#colony-modal-content"
+                                    hx-swap="innerHTML"
+                                    onclick="document.getElementById('colony-modal').classList.remove('hidden')"
+                                    class="text-eve-accent hover:underline cursor-pointer bg-transparent border-none text-[0.65rem] font-[inherit]">
+                                Details
+                            </button>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="flex flex-col items-center justify-center py-16 text-center">
+                <span class="material-icons text-5xl text-eve-muted/50 mb-3">public_off</span>
+                <p class="text-eve-muted text-sm mb-1">No planetary colonies found</p>
+                <p class="text-eve-muted text-xs">Set up PI in-game and refresh to see your colonies here.</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Colony detail modal -->
+    <div id="colony-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60"
+         onclick="if(event.target===this) this.classList.add('hidden')">
+        <div class="bg-eve-bg border border-eve-border rounded-2xl shadow-2xl w-full max-w-lg max-h-[80vh] overflow-y-auto m-4">
+            <div class="flex items-center justify-between p-4 border-b border-eve-border">
+                <h3 class="text-sm font-medium">Colony Details</h3>
+                <button onclick="document.getElementById('colony-modal').classList.add('hidden')"
+                        class="material-icons text-xl text-eve-muted hover:text-eve-text cursor-pointer bg-transparent border-none">
+                    close
+                </button>
+            </div>
+            <div id="colony-modal-content" class="p-4">
+                <p class="text-sm text-eve-muted">Loading...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Countdown timer script -->
+    <script>
+        function updateCountdowns() {
+            document.querySelectorAll('[data-countdown]').forEach(el => {
+                const expiry = new Date(el.dataset.countdown);
+                const now = new Date();
+                const diff = Math.max(0, Math.floor((expiry - now) / 1000));
+                if (diff <= 0) {
+                    el.textContent = 'Expired';
+                    el.classList.add('text-eve-negative');
+                    return;
+                }
+                const d = Math.floor(diff / 86400);
+                const h = Math.floor((diff % 86400) / 3600);
+                const m = Math.floor((diff % 3600) / 60);
+                const s = diff % 60;
+                const pad = n => String(n).padStart(2, '0');
+                el.textContent = d > 0
+                    ? `${d}d ${pad(h)}:${pad(m)}:${pad(s)}`
+                    : `${pad(h)}:${pad(m)}:${pad(s)}`;
+            });
+        }
+
+        updateCountdowns();
+        setInterval(updateCountdowns, 1000);
+    </script>
+{% endblock %}

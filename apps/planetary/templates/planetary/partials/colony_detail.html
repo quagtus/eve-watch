@@ -1,0 +1,77 @@
+<!-- Colony detail partial (loaded into modal) -->
+<div class="mb-3">
+    <div class="flex items-center gap-2 mb-2">
+        <span class="material-icons text-lg text-eve-accent">public</span>
+        <h4 class="font-medium">{{ colony.planet_name|default:colony.planet_id }}</h4>
+    </div>
+    <table class="w-full text-sm mb-4">
+        <tr class="border-b border-eve-border">
+            <td class="py-1.5 text-eve-muted">System</td>
+            <td class="py-1.5 text-right">{{ colony.solar_system_name }}</td>
+        </tr>
+        <tr class="border-b border-eve-border">
+            <td class="py-1.5 text-eve-muted">Type</td>
+            <td class="py-1.5 text-right capitalize">{{ colony.planet_type_display }}</td>
+        </tr>
+        <tr class="border-b border-eve-border">
+            <td class="py-1.5 text-eve-muted">Upgrade Level</td>
+            <td class="py-1.5 text-right">{{ colony.upgrade_level }}</td>
+        </tr>
+        <tr class="border-b border-eve-border">
+            <td class="py-1.5 text-eve-muted">Total Pins</td>
+            <td class="py-1.5 text-right">{{ colony.num_pins }}</td>
+        </tr>
+        <tr>
+            <td class="py-1.5 text-eve-muted">Last Update</td>
+            <td class="py-1.5 text-right">{{ colony.last_update|date:"M j, Y H:i" }}</td>
+        </tr>
+    </table>
+</div>
+
+{% if extractors %}
+    <h4 class="text-xs font-medium uppercase tracking-wider text-eve-muted mb-2">Extractors</h4>
+    <div class="space-y-2">
+        {% for ext in extractors %}
+            <div class="p-3 rounded-lg bg-eve-panel border border-eve-border">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-sm font-medium">{{ ext.product_name|default:"Unknown" }}</span>
+                    <span class="text-xs font-medium uppercase px-2 py-0.5 rounded-full
+        {% if ext.status == 'active' %}bg-eve-positive/10 text-eve-positive
+        {% elif ext.status == 'expiring' %}bg-eve-warning/10 text-eve-warning
+        {% else %}bg-eve-negative/10 text-eve-negative{% endif %}">
+        {{ ext.status }}
+      </span>
+                </div>
+                <table class="w-full text-xs">
+                    <tr class="border-b border-eve-border/50">
+                        <td class="py-1 text-eve-muted">Heads</td>
+                        <td class="py-1 text-right">{{ ext.head_count }}</td>
+                    </tr>
+                    <tr class="border-b border-eve-border/50">
+                        <td class="py-1 text-eve-muted">Qty / Cycle</td>
+                        <td class="py-1 text-right font-mono">{{ ext.qty_per_cycle|default:"—" }}</td>
+                    </tr>
+                    <tr class="border-b border-eve-border/50">
+                        <td class="py-1 text-eve-muted">Cycle Time</td>
+                        <td class="py-1 text-right font-mono">
+                            {% if ext.cycle_time %}{{ ext.cycle_time }}s{% else %}—{% endif %}</td>
+                    </tr>
+                    {% if ext.install_time %}
+                        <tr class="border-b border-eve-border/50">
+                            <td class="py-1 text-eve-muted">Installed</td>
+                            <td class="py-1 text-right">{{ ext.install_time|date:"M j, H:i" }}</td>
+                        </tr>
+                    {% endif %}
+                    <tr>
+                        <td class="py-1 text-eve-muted">Expires</td>
+                        <td class="py-1 text-right {% if ext.status == 'expired' %}text-eve-negative{% elif ext.status == 'expiring' %}text-eve-warning{% endif %}">
+                            {% if ext.expiry_time %}{{ ext.expiry_time|date:"M j, H:i" }}{% else %}—{% endif %}
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <p class="text-xs text-eve-muted text-center py-3">No extractors on this colony.</p>
+{% endif %}

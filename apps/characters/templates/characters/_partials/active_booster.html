@@ -1,0 +1,39 @@
+{% if active_booster %}
+    <div class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-eve-positive-dim text-eve-positive text-xs mb-2">
+        <span class="material-icons text-sm">local_pharmacy</span>
+        <div class="flex flex-col min-w-0 flex-1">
+            <span class="font-medium truncate">{{ active_booster.booster_type.name }}</span>
+            <span class="text-[0.7rem] opacity-80">
+                expires in <span class="eve-countdown" data-finish="{{ active_booster.expires_at|date:'c' }}"></span>
+            </span>
+        </div>
+        <form method="post" action="{% url 'characters:booster_clear' character.character_id %}" class="m-0">
+            {% csrf_token %}
+            <button type="submit"
+                    class="text-[0.7rem] opacity-70 hover:opacity-100 hover:underline cursor-pointer bg-transparent border-none text-eve-positive">
+                Clear
+            </button>
+        </form>
+    </div>
+{% else %}
+    <form method="post" action="{% url 'characters:booster_start' character.character_id %}"
+          class="flex items-center gap-1.5 mb-2">
+        {% csrf_token %}
+        <select name="booster_type_id" required
+                class="flex-1 min-w-0 px-2 py-1 text-xs rounded-lg bg-eve-bg border border-eve-border text-eve-text focus:outline-none focus:border-eve-accent">
+            <option value="">Select booster…</option>
+            {% for b in booster_choices %}
+                <option value="{{ b.type_id }}">{{ b.name }}</option>
+            {% endfor %}
+        </select>
+        <input type="number" name="duration_minutes" value="60" min="1" max="1440" required
+               title="Duration in minutes"
+               class="w-16 px-2 py-1 text-xs text-center rounded-lg bg-eve-bg border border-eve-border text-eve-text focus:outline-none focus:border-eve-accent">
+        <span class="text-[0.7rem] text-eve-muted">min</span>
+        <button type="submit"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-eve-accent text-white text-xs font-medium cursor-pointer transition-opacity hover:opacity-90 border-none">
+            <span class="material-icons" style="font-size:0.85rem">local_pharmacy</span>
+            Start
+        </button>
+    </form>
+{% endif %}

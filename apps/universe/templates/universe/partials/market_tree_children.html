@@ -1,0 +1,18 @@
+{% for child in children %}
+    {% include "universe/partials/market_tree_node.html" with node=child %}
+{% endfor %}
+
+{% for type in types %}
+    <div class="tree-node">
+        <div class="flex items-center gap-1.5 px-3 py-1.5 cursor-pointer transition-colors hover:bg-eve-panel select-none"
+             hx-get="{% url 'universe:type_detail' type.type_id %}"
+             hx-target="#detail-panel"
+             hx-swap="innerHTML"
+             onclick="if(typeof closeMobileTree==='function')closeMobileTree()">
+            <span class="w-[18px]"></span>
+            <img src="{{ type.icon_url }}?size=32" alt="" class="w-5 h-5 rounded flex-shrink-0" loading="lazy"
+                 onerror="this.style.display='none'">
+            <span class="text-sm truncate">{{ type.name }}</span>
+        </div>
+    </div>
+{% endfor %}

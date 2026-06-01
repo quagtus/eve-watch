@@ -1,0 +1,48 @@
+{% if empty %}
+    <p class="text-sm text-eve-muted py-4 text-center">Paste a skill list above and click Validate.</p>
+{% elif items %}
+    <div class="space-y-1 mb-4 max-h-[300px] overflow-y-auto">
+        {% for item in items %}
+            <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm
+    {% if item.valid %}bg-eve-positive/5{% else %}bg-eve-negative/5{% endif %}">
+    <span class="material-icons text-base flex-shrink-0
+      {% if item.valid %}text-eve-positive{% else %}text-eve-negative{% endif %}">
+      {% if item.valid %}check_circle{% else %}cancel{% endif %}
+    </span>
+                <span class="flex-1 truncate {% if not item.valid %}line-through text-eve-muted{% endif %}">{{ item.name }}</span>
+                <span class="text-xs text-eve-muted flex-shrink-0">Lv {{ item.level }}</span>
+                {% if not item.valid %}
+                    <span class="text-[0.65rem] text-eve-negative flex-shrink-0">Not found</span>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+
+    {% if all_valid %}
+        <form hx-post="{% url 'planner:import_add' plan_id %}"
+              hx-target="#plan-content"
+              hx-include="#character-select"
+              id="import-add-form">
+            {% csrf_token %}
+            {% for item in items %}
+                {% if item.valid %}
+                    <input type="hidden" name="type_id" value="{{ item.type_id }}">
+                    <input type="hidden" name="level" value="{{ item.level }}">
+                {% endif %}
+            {% endfor %}
+            <button type="submit"
+                    onclick="document.getElementById('import-modal').classList.add('hidden')"
+                    class="w-full py-2 rounded-lg bg-eve-accent text-white text-sm font-medium cursor-pointer transition-opacity hover:opacity-90 border-none">
+                Add {{ items|length }} skill{{ items|length|pluralize }} to plan
+            </button>
+        </form>
+    {% else %}
+        <div class="flex items-start gap-2 p-3 rounded-lg bg-eve-negative/5 border border-eve-negative/20 text-xs text-eve-negative">
+            <span class="material-icons text-base flex-shrink-0 mt-0.5">error</span>
+            <div>
+                <strong>Cannot import.</strong> Some skills were not found. Fix or remove the invalid entries and
+                validate again.
+            </div>
+        </div>
+    {% endif %}
+{% endif %}

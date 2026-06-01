@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% load eve_formats %}
+{% block title %}{{ character.character_name }} Skills - EVE WATCH{% endblock %}
+
+{% block content %}
+    <div class="p-6 max-w-[1000px]">
+        <div class="flex items-center gap-4 mb-5">
+            <img src="{{ character.portrait_url }}" alt="" class="w-14 h-14 rounded-full shadow-sm flex-shrink-0">
+            <div>
+                <h2 class="text-xl font-medium leading-tight">{{ character.character_name }}</h2>
+                <p class="text-sm text-eve-muted mt-0.5">Skills</p>
+            </div>
+        </div>
+
+        {% include "_partials/token_expired_warning.html" %}
+
+        {% if skills_count %}
+            <div class="flex gap-6 flex-wrap mb-4">
+                <div class="flex flex-col"><span class="text-lg font-medium font-mono">{{ skills_count }}</span><span
+                        class="text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted">Skills Trained</span>
+                </div>
+                <div class="flex flex-col"><span class="text-lg font-medium font-mono">{{ total_sp|sp }}</span><span
+                        class="text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted">Total SP</span></div>
+                {% if char_attrs %}
+                    <div class="flex flex-col"><span
+                            class="text-lg font-medium font-mono">{{ char_attrs.intelligence }}</span><span
+                            class="text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted">Int</span></div>
+                    <div class="flex flex-col"><span
+                            class="text-lg font-medium font-mono">{{ char_attrs.memory }}</span><span
+                            class="text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted">Mem</span></div>
+                    <div class="flex flex-col"><span
+                            class="text-lg font-medium font-mono">{{ char_attrs.perception }}</span><span
+                            class="text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted">Per</span></div>
+                    <div class="flex flex-col"><span
+                            class="text-lg font-medium font-mono">{{ char_attrs.willpower }}</span><span
+                            class="text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted">Wil</span></div>
+                    <div class="flex flex-col"><span
+                            class="text-lg font-medium font-mono">{{ char_attrs.charisma }}</span><span
+                            class="text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted">Cha</span></div>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        <form method="get"
+              class="flex items-center gap-2 flex-wrap p-2.5 mb-4 bg-eve-surface rounded-xl border border-eve-border shadow-sm">
+            <div class="flex items-center gap-1.5 flex-1 min-w-[160px]">
+                <span class="material-icons text-lg text-eve-muted">search</span>
+                <input type="text" name="q" value="{{ filter_query }}" placeholder="Filter by name..."
+                       class="flex-1 border-none outline-none font-[inherit] text-sm bg-transparent text-eve-text placeholder:text-eve-muted">
+            </div>
+            <select name="group"
+                    class="px-2.5 py-1.5 border border-eve-border rounded-lg bg-eve-surface font-[inherit] text-xs text-eve-text cursor-pointer">
+                <option value="">All Groups</option>
+                {% for gid, gname in all_groups %}
+                    <option value="{{ gid }}"
+                            {% if filter_group == gid|stringformat:"d" %}selected{% endif %}>{{ gname }}</option>
+                {% endfor %}
+            </select>
+            <select name="sort"
+                    class="px-2.5 py-1.5 border border-eve-border rounded-lg bg-eve-surface font-[inherit] text-xs text-eve-text cursor-pointer">
+                <option value="name" {% if sort_by == "name" %}selected{% endif %}>Sort: Name</option>
+                <option value="time" {% if sort_by == "time" %}selected{% endif %}>Sort: Training Time</option>
+                <option value="level" {% if sort_by == "level" %}selected{% endif %}>Sort: Level (desc)</option>
+            </select>
+            <button type="submit"
+                    class="inline-flex items-center gap-1 px-3.5 py-1.5 border-none rounded-lg bg-eve-accent text-white font-[inherit] text-xs font-medium cursor-pointer hover:opacity-90 transition-opacity">
+                <span class="material-icons text-lg">filter_list</span> Apply
+            </button>
+            {% if filter_query or filter_group or sort_by != "name" %}
+                <a href="{% url 'characters:character_skills' character.character_id %}"
+                   class="text-xs text-eve-muted no-underline hover:text-eve-negative">Clear</a>
+            {% endif %}
+        </form>
+
+        {% if groups %}
+            {% for group in groups %}
+                <div class="skill-group-card bg-eve-surface rounded-xl border border-eve-border shadow-sm mb-3 overflow-hidden">
+                    <div class="skill-group-header flex items-center gap-2 px-4 py-2.5 cursor-pointer select-none transition-colors hover:bg-eve-panel"
+                         onclick="this.closest('.skill-group-card').classList.toggle('collapsed')">
+                        <span class="material-icons text-xl text-eve-muted transition-transform skill-group-chevron">expand_more</span>
+                        <span class="text-sm font-medium">{{ group.name }}</span>
+                        <span class="ml-auto bg-eve-panel text-eve-muted text-[0.7rem] font-medium px-2 py-px rounded-full">{{ group.skills|length }}</span>
+                    </div>
+                    <div class="skill-group-body px-2 pb-2">
+                        {% for skill in group.skills %}
+                            <div class="flex items-center gap-2.5 px-2 py-1.5 rounded-lg transition-colors hover:bg-eve-panel {% if not skill.has_skillbook %}bg-eve-negative/10{% endif %}">
+                                <img src="{{ skill.icon_url }}?size=32" alt="" class="w-7 h-7 rounded flex-shrink-0"
+                                     onerror="this.style.display='none'">
+                                <div class="flex-1 min-w-0">
+                                    <div class="text-sm font-medium truncate">{{ skill.name }} <span
+                                            class="text-[0.7rem] text-eve-muted font-normal ml-1">x{{ skill.rank|floatformat:0 }}</span>
+                                    </div>
+                                    <div class="flex gap-3 text-[0.7rem] text-eve-muted">
+                                        <span class="capitalize">{{ skill.primary_attribute }}/{{ skill.secondary_attribute }}</span>
+                                        {% if skill.current_sp %}
+                                            <span class="font-mono">{{ skill.current_sp|sp }}</span>{% endif %}
+                                    </div>
+                                </div>
+                                <div class="flex flex-col items-center gap-0.5 flex-shrink-0 min-w-[60px]">
+                                    <div class="flex gap-[3px]">
+                                        {% for i in "12345" %}
+                                            <span class="w-2 h-2 rounded-sm {% if forloop.counter <= skill.current_level %}bg-eve-accent{% else %}bg-eve-border{% endif %}"></span>
+                                        {% endfor %}
+                                    </div>
+                                    <span class="text-[0.65rem] text-eve-muted uppercase tracking-wider">Level {{ skill.current_level }}</span>
+                                </div>
+                                <div class="flex flex-col items-end flex-shrink-0 min-w-[80px]">
+                                    {% if skill.next_level %}
+                                        <span class="text-[0.7rem] text-eve-muted">Lvl {{ skill.next_level }}</span>
+                                        <span class="text-xs font-medium font-mono">{{ skill.next_level_time }}</span>
+                                    {% else %}
+                                        <span class="text-[0.7rem] font-medium text-eve-positive uppercase tracking-wider">MAX</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <p class="text-sm text-eve-muted p-6">No skills match your filters.</p>
+        {% endif %}
+    </div>
+{% endblock %}

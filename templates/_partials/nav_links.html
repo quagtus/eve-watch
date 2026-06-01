@@ -1,0 +1,24 @@
+<a href="{% url 'core:dashboard' %}"
+   class="flex items-center gap-2.5 px-3 py-2 rounded-eve-sm text-[13px] font-medium no-underline transition-all duration-200 whitespace-nowrap {% if request.resolver_match.url_name == 'dashboard' %}bg-eve-accent-dim text-eve-accent{% else %}text-eve-muted hover:bg-eve-accent-hover hover:text-eve-text{% endif %}">
+    <span class="material-icons text-lg">dashboard</span>
+    <span class="font-mono text-xs">Dashboard</span>
+</a>
+<a href="{% url 'universe:browser' %}"
+   class="flex items-center gap-2.5 px-3 py-2 rounded-eve-sm text-[13px] font-medium no-underline transition-all duration-200 whitespace-nowrap {% if request.resolver_match.app_name == 'universe' %}bg-eve-accent-dim text-eve-accent{% else %}text-eve-muted hover:bg-eve-accent-hover hover:text-eve-text{% endif %}">
+    <span class="material-icons text-lg">inventory_2</span>
+    <span class="font-mono text-xs">Item Browser</span>
+</a>
+{% if user.is_authenticated %}
+    {% if active_character %}
+        <a href="{% url 'mail:inbox' active_character.character_id %}"
+           class="flex items-center gap-2.5 px-3 py-2 rounded-eve-sm text-[13px] font-medium no-underline transition-all duration-200 whitespace-nowrap {% if request.resolver_match.app_name == 'mail' %}bg-eve-accent-dim text-eve-accent{% else %}text-eve-muted hover:bg-eve-accent-hover hover:text-eve-text{% endif %}">
+            <span class="material-icons text-lg">mail</span>
+            <span class="font-mono text-xs">Mail</span>
+        </a>
+    {% endif %}
+    <a href="{% url 'planner:planner' %}"
+       class="flex items-center gap-2.5 px-3 py-2 rounded-eve-sm text-[13px] font-medium no-underline transition-all duration-200 whitespace-nowrap {% if request.resolver_match.app_name == 'planner' %}bg-eve-accent-dim text-eve-accent{% else %}text-eve-muted hover:bg-eve-accent-hover hover:text-eve-text{% endif %}">
+        <span class="material-icons text-lg">assignment</span>
+        <span class="font-mono text-xs">Skill Planner</span>
+    </a>
+{% endif %}

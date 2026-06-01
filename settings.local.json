@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(grep -v '^--$')",
+      "Bash(source venv/bin/activate)",
+      "Bash(DATABASE_URL=sqlite:///db.sqlite3 REDIS_URL=dummy:// CELERY_BROKER_URL=dummy:// python manage.py makemigrations)"
+    ]
+  }
+}

@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en" class="theme-Caldari">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}EVE WATCH - EVE Online{% endblock %}</title>
+    <script>
+        (function () {
+            var t = localStorage.getItem('eve-theme') || 'Caldari';
+            document.documentElement.className = 'theme-' + t;
+        })();
+    </script>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'vendor/fonts/fonts.css' %}">
+    <link rel="stylesheet" href="{% static 'css/tailwind.out.css' %}">
+    <link rel="stylesheet" href="{% static 'css/eve-theme.css' %}">
+    <script src="{% static 'vendor/js/htmx.min.js' %}"></script>
+    <script src="{% static 'vendor/js/sortable.min.js' %}"></script>
+</head>
+<body class="bg-eve-bg text-eve-text font-sans text-sm leading-relaxed min-h-screen antialiased"
+      hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+
+<!-- ═══ Top Bar ═══ -->
+<header class="h-12 px-5 flex items-center justify-between sticky top-0 z-50 eve-glass-heavy border-b border-eve-border">
+    <div class="flex items-center gap-2.5">
+        {% if user.is_authenticated %}
+        <button onclick="toggleMobileNav(event)" class="md:hidden w-8 h-8 flex items-center justify-center rounded-lg text-eve-muted hover:text-eve-header-text hover:bg-eve-accent-dim transition-all duration-200 cursor-pointer border-none bg-transparent"
+                title="Menu" id="mobile-nav-btn">
+            <span class="material-icons text-[20px]">menu</span>
+        </button>
+        {% endif %}
+        <div class="w-7 h-7 rounded-lg bg-eve-accent-dim flex items-center justify-center">
+            <span class="material-icons text-eve-accent text-lg">visibility</span>
+        </div>
+        <h1 class="text-[13px] font-semibold text-eve-header-text tracking-[0.06em] font-mono">
+            EVE WATCH
+        </h1>
+    </div>
+
+    <div class="flex items-center gap-1">
+        <!-- Theme switcher -->
+        <div class="relative">
+            <button onclick="toggleThemeMenu(event)" id="theme-btn"
+                    class="w-8 h-8 flex items-center justify-center rounded-lg text-eve-muted hover:text-eve-header-text hover:bg-eve-accent-dim transition-all duration-200 cursor-pointer border-none bg-transparent"
+                    title="Change theme">
+                <span class="material-icons text-[18px]">palette</span>
+            </button>
+            <div class="hidden absolute top-[calc(100%+6px)] right-0 w-[200px] eve-glass rounded-eve border border-eve-border shadow-eve-lg z-[200] overflow-hidden"
+                 id="themeDropdown" onclick="event.stopPropagation()">
+                <div class="px-3 pt-2.5 pb-1.5">
+                    <span class="text-[10px] font-semibold uppercase tracking-widest text-eve-muted font-mono">Theme</span>
+                </div>
+                <div class="px-1.5 pb-1.5 flex flex-col gap-0.5">
+                    <button onclick="setTheme('Caldari')"
+                            class="theme-option flex items-center gap-2.5 px-2.5 py-2 rounded-eve-sm text-left w-full border-none cursor-pointer transition-colors duration-150 hover:bg-eve-accent-hover bg-transparent"
+                            data-theme="Caldari">
+                        <span class="w-5 h-5 rounded-full swatch-Caldari border border-white/10 flex-shrink-0"></span>
+                        <span class="text-xs font-medium text-eve-text">Caldari</span>
+                        <span class="text-[10px] text-eve-muted ml-auto font-mono">Dark</span>
+                    </button>
+                    <button onclick="setTheme('stellar')"
+                            class="theme-option flex items-center gap-2.5 px-2.5 py-2 rounded-eve-sm text-left w-full border-none cursor-pointer transition-colors duration-150 hover:bg-eve-accent-hover bg-transparent"
+                            data-theme="stellar">
+                        <span class="w-5 h-5 rounded-full swatch-stellar border border-black/10 flex-shrink-0"></span>
+                        <span class="text-xs font-medium text-eve-text">Stellar</span>
+                        <span class="text-[10px] text-eve-muted ml-auto font-mono">Light</span>
+                    </button>
+                    <button onclick="setTheme('amarr')"
+                            class="theme-option flex items-center gap-2.5 px-2.5 py-2 rounded-eve-sm text-left w-full border-none cursor-pointer transition-colors duration-150 hover:bg-eve-accent-hover bg-transparent"
+                            data-theme="amarr">
+                        <span class="w-5 h-5 rounded-full swatch-amarr border border-white/10 flex-shrink-0"></span>
+                        <span class="text-xs font-medium text-eve-text">Amarr</span>
+                        <span class="text-[10px] text-eve-muted ml-auto font-mono">Gold</span>
+                    </button>
+                    <button onclick="setTheme('gallente')"
+                            class="theme-option flex items-center gap-2.5 px-2.5 py-2 rounded-eve-sm text-left w-full border-none cursor-pointer transition-colors duration-150 hover:bg-eve-accent-hover bg-transparent"
+                            data-theme="gallente">
+                        <span class="w-5 h-5 rounded-full swatch-gallente border border-white/10 flex-shrink-0"></span>
+                        <span class="text-xs font-medium text-eve-text">Gallente</span>
+                        <span class="text-[10px] text-eve-muted ml-auto font-mono">Green</span>
+                    </button>
+                    <button onclick="setTheme('minmatar')"
+                            class="theme-option flex items-center gap-2.5 px-2.5 py-2 rounded-eve-sm text-left w-full border-none cursor-pointer transition-colors duration-150 hover:bg-eve-accent-hover bg-transparent"
+                            data-theme="minmatar">
+                        <span class="w-5 h-5 rounded-full swatch-minmatar border border-white/10 flex-shrink-0"></span>
+                        <span class="text-xs font-medium text-eve-text">Minmatar</span>
+                        <span class="text-[10px] text-eve-muted ml-auto font-mono">Rust</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        {% if user.is_authenticated and active_character %}
+            <div class="w-px h-5 bg-eve-border mx-1"></div>
+            <div class="relative">
+                <button class="flex items-center gap-2 py-1 pl-1 pr-2.5 rounded-full cursor-pointer font-[inherit] text-[13px] transition-all duration-200 hover:bg-eve-accent-dim border-none bg-transparent text-eve-header-text"
+                        onclick="toggleCharMenu(event)">
+                    <img src="{{ active_character.portrait_url_32 }}" alt="{{ active_character.character_name }}"
+                         class="w-6 h-6 rounded-full ring-1 ring-eve-border">
+                    <span class="font-medium hidden sm:inline">{{ active_character.character_name }}</span>
+                    <span class="material-icons text-base text-eve-muted">unfold_more</span>
+                </button>
+
+                <div class="hidden absolute top-[calc(100%+6px)] right-0 min-w-[260px] eve-glass rounded-eve border border-eve-border shadow-eve-lg z-[200] overflow-hidden"
+                     id="charDropdown" onclick="event.stopPropagation()">
+                    <div class="px-3 pt-2.5 pb-1.5">
+                        <span class="text-[10px] font-semibold uppercase tracking-widest text-eve-muted font-mono">Characters</span>
+                    </div>
+                    <div class="px-1.5">
+                        {% for char in user_characters %}
+                            <div class="flex items-center gap-2.5 px-2.5 py-2 rounded-eve-sm transition-colors duration-150 {% if char.character_id == active_character.character_id %}bg-eve-accent-dim{% else %}hover:bg-eve-accent-hover{% endif %}">
+                                <img src="{{ char.portrait_url_32 }}" alt="{{ char.character_name }}"
+                                     class="w-7 h-7 rounded-full ring-1 ring-eve-border">
+                                <div class="flex-1 flex flex-col min-w-0">
+                                    <span class="text-[13px] font-medium truncate text-eve-text">{{ char.character_name }}</span>
+                                    {% if char.corporation_name %}
+                                        <span class="text-[11px] text-eve-muted font-mono">{{ char.corporation_name }}</span>
+                                    {% endif %}
+                                </div>
+                                {% if char.character_id != active_character.character_id %}
+                                    <a href="{% url 'characters:character_switch' char.character_id %}"
+                                       class="w-6 h-6 flex items-center justify-center rounded-md text-eve-muted hover:bg-eve-accent-dim hover:text-eve-accent transition-colors no-underline"
+                                       title="Switch">
+                                        <span class="material-icons text-sm">arrow_forward</span>
+                                    </a>
+                                {% else %}
+                                    <span class="w-1.5 h-1.5 rounded-full bg-eve-accent flex-shrink-0"></span>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <div class="border-t border-eve-border mx-2 my-1"></div>
+                    <div class="px-1.5 pb-1.5 flex flex-col gap-0.5">
+                        <a href="{% url 'characters:sso_add_character' %}"
+                           class="flex items-center gap-2.5 px-2.5 py-2 rounded-eve-sm text-[13px] font-medium text-eve-text no-underline hover:bg-eve-accent-hover transition-colors">
+                            <span class="material-icons text-base text-eve-muted">person_add</span>
+                            Add Character
+                        </a>
+                        <a href="{% url 'characters:sso_logout' %}"
+                           class="flex items-center gap-2.5 px-2.5 py-2 rounded-eve-sm text-[13px] font-medium text-eve-negative no-underline hover:bg-eve-negative-dim transition-colors">
+                            <span class="material-icons text-base">logout</span>
+                            Logout
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% elif not user.is_authenticated %}
+            <a href="{% url 'characters:sso_login' %}"
+               class="inline-flex items-center gap-1.5 px-4 py-1.5 bg-eve-accent text-white rounded-full text-xs font-semibold no-underline hover:opacity-90 transition-opacity shadow-eve-sm">
+                <span class="material-icons text-sm">login</span>
+                Login with EVE
+            </a>
+        {% endif %}
+    </div>
+</header>
+
+{% if messages %}
+    <div class="px-5 pt-3">
+        {% for message in messages %}
+            <div class="flex items-center gap-2.5 px-4 py-2.5 mb-2 rounded-eve text-[13px] eve-glass border border-eve-border shadow-eve-sm eve-fade-in">
+      <span class="material-icons text-lg {% if message.tags == 'success' %}text-eve-positive{% elif message.tags == 'error' %}text-eve-negative{% elif message.tags == 'warning' %}text-eve-warning{% else %}text-eve-accent{% endif %}">
+        {% if message.tags == 'success' %}check_circle{% elif message.tags == 'error' %}
+            error{% elif message.tags == 'warning' %}warning{% else %}info{% endif %}
+      </span>
+                <span class="flex-1">{{ message }}</span>
+                <button class="p-0.5 rounded-md text-eve-muted hover:bg-eve-panel cursor-pointer border-none bg-transparent flex transition-colors"
+                        onclick="this.parentElement.remove()">
+                    <span class="material-icons text-base">close</span>
+                </button>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<div id="mainLayout" class="flex flex-col md:flex-row h-[calc(100vh-3rem)] relative z-0">
+    <!-- Left navigation -->
+    <nav class="flex flex-row md:flex-col w-full md:w-52 md:min-w-[13rem] eve-glass-nav border-b md:border-b-0 md:border-r border-eve-border p-2 overflow-x-auto md:overflow-x-hidden md:overflow-y-auto gap-0.5">
+        {% include "_partials/nav_links.html" %}
+        {% if user.is_authenticated %}
+            <div class="hidden md:block pl-5">
+                {% for sp in nav_skill_plans %}
+                    <a href="{% url 'planner:planner' %}?plan_id={{ sp.id }}"
+                       class="flex items-center gap-2 px-3 py-1 rounded-eve-sm text-[11px] no-underline transition-all duration-200 text-eve-muted hover:bg-eve-accent-hover hover:text-eve-text truncate">
+                        <span class="material-icons text-sm">description</span>
+                        <span class="truncate">{{ sp.name }}</span>
+                    </a>
+                {% endfor %}
+                <form method="post" action="{% url 'planner:new' %}" class="mt-0.5">
+                    {% csrf_token %}
+                    <button type="submit"
+                            class="flex items-center gap-2 px-3 py-1 rounded-eve-sm text-[11px] w-full text-left transition-all duration-200 text-eve-muted hover:bg-eve-accent-hover hover:text-eve-text cursor-pointer bg-transparent border-none font-[inherit]">
+                        <span class="material-icons text-sm">add</span>
+                        <span>New Plan</span>
+                    </button>
+                </form>
+            </div>
+            <div class="hidden md:block">
+                {% include "_partials/nav_pilots.html" %}
+            </div>
+        {% endif %}
+
+        <!-- Server Status (bottom of nav) -->
+        <div class="hidden md:flex mt-auto pt-3 border-t border-eve-border mx-2 items-center gap-2 px-2 py-2"
+             hx-get="{% url 'core:server_status' %}" hx-trigger="load, every 60s" hx-swap="innerHTML">
+            {% include "_partials/server_status.html" %}
+        </div>
+        {% if user.is_staff %}
+            <div class="hidden md:flex mx-2 mb-1 px-2">
+                {% include "_partials/clear_cache_button.html" %}
+            </div>
+        {% endif %}
+    </nav>
+
+    <!-- Main content -->
+    <main class="flex-1 overflow-y-auto min-w-0">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Right sidebar -->
+    {% block right_sidebar %}{% endblock %}
+</div>
+
+<!-- ═══ Mobile Nav Drawer (must be last in DOM to avoid stacking issues) ═══ -->
+{% if user.is_authenticated %}
+<div id="mobileNavOverlay" class="fixed inset-0 z-[9998] hidden" style="background:rgba(0,0,0,0.5)" onclick="closeMobileNav()"></div>
+<div id="mobileNavDrawer" class="fixed top-12 left-0 bottom-0 w-72 max-w-[80vw] border-r border-eve-border z-[9999] hidden"
+     style="overflow-y:scroll;-webkit-overflow-scrolling:touch;background:var(--eve-surface-solid)" onclick="event.stopPropagation()">
+    <div class="p-3 flex flex-col gap-0.5">
+        {% include "_partials/nav_links.html" %}
+        {% include "_partials/nav_pilots.html" %}
+
+        <!-- Server Status -->
+        <div class="mt-3 pt-3 border-t border-eve-border mx-2 flex items-center gap-2 px-2 py-2"
+             hx-get="{% url 'core:server_status' %}" hx-trigger="load, every 60s" hx-swap="innerHTML">
+            {% include "_partials/server_status.html" %}
+        </div>
+        {% if user.is_staff %}
+            <div class="mx-2 mb-1 px-2">
+                {% include "_partials/clear_cache_button.html" %}
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<script>
+    /* ── Theme ────────────────────────────────── */
+    function setTheme(name) {
+        document.documentElement.className = 'theme-' + name;
+        localStorage.setItem('eve-theme', name);
+        updateThemeIndicator(name);
+        closeDropdowns();
+    }
+
+    function updateThemeIndicator(name) {
+        document.querySelectorAll('.theme-option').forEach(function (btn) {
+            var isActive = btn.dataset.theme === name;
+            btn.style.background = isActive ? 'var(--eve-accent-dim)' : '';
+        });
+    }
+
+    function toggleThemeMenu(e) {
+        e.stopPropagation();
+        var dd = document.getElementById('themeDropdown');
+        var wasHidden = dd.classList.contains('hidden');
+        closeDropdowns();
+        if (wasHidden) dd.classList.remove('hidden');
+    }
+
+    (function () {
+        var current = localStorage.getItem('eve-theme') || 'Caldari';
+        updateThemeIndicator(current);
+    })();
+
+    /* ── Character Menu ───────────────────────── */
+    function toggleCharMenu(e) {
+        e.stopPropagation();
+        var dd = document.getElementById('charDropdown');
+        var wasHidden = dd.classList.contains('hidden');
+        closeDropdowns();
+        if (wasHidden) dd.classList.remove('hidden');
+    }
+
+    /* ── Mobile Nav Drawer ────────────────────── */
+    function toggleMobileNav(e) {
+        e.stopPropagation();
+        var overlay = document.getElementById('mobileNavOverlay');
+        var drawer = document.getElementById('mobileNavDrawer');
+        if (!overlay || !drawer) return;
+        var isOpen = !overlay.classList.contains('hidden');
+        if (isOpen) {
+            closeMobileNav();
+        } else {
+            overlay.classList.remove('hidden');
+            drawer.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            var main = document.getElementById('mainLayout');
+            if (main) main.style.overflow = 'hidden';
+        }
+    }
+
+    function closeMobileNav() {
+        var overlay = document.getElementById('mobileNavOverlay');
+        var drawer = document.getElementById('mobileNavDrawer');
+        if (overlay) overlay.classList.add('hidden');
+        if (drawer) drawer.classList.add('hidden');
+        document.body.style.overflow = '';
+        var main = document.getElementById('mainLayout');
+        if (main) main.style.overflow = '';
+    }
+
+    /* ── Close all dropdowns ──────────────────── */
+    function closeDropdowns() {
+        var ids = ['themeDropdown', 'charDropdown'];
+        ids.forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el) el.classList.add('hidden');
+        });
+    }
+
+    document.addEventListener('click', function() {
+        closeDropdowns();
+    });
+
+    /* ── Nav Char Toggle ──────────────────────── */
+    function toggleNavChar(el) {
+        el.closest('.nav-char-group').classList.toggle('open');
+    }
+
+    document.querySelectorAll('.nav-char-group').forEach(function (g) {
+        if (g.querySelector('a.text-eve-accent')) g.classList.add('open');
+    });
+</script>
+<script>
+    /* ── Dynamic Countdown ────────────────────── */
+    function updateCountdowns() {
+        document.querySelectorAll('.eve-countdown').forEach(function (el) {
+            var finish = el.getAttribute('data-finish');
+            if (!finish) return;
+            var finishDate = new Date(finish);
+            var now = new Date();
+            var diff = Math.max(0, Math.floor((finishDate - now) / 1000));
+            if (diff <= 0) {
+                // Skill finished — trigger HTMX refresh on the parent card row
+                if (!el.dataset.refreshed) {
+                    el.dataset.refreshed = '1';
+                    var htmxParent = el.closest('[hx-get]');
+                    if (htmxParent && typeof htmx !== 'undefined') {
+                        setTimeout(function() { htmx.trigger(htmxParent, 'load'); }, 2000);
+                    }
+                }
+                el.textContent = 'finishing...';
+                el.classList.add('text-eve-warning');
+                return;
+            }
+            var d = Math.floor(diff / 86400);
+            var h = Math.floor((diff % 86400) / 3600);
+            var m = Math.floor((diff % 3600) / 60);
+            var s = diff % 60;
+            var parts = [];
+            if (d) parts.push(d + 'd');
+            if (h) parts.push(h + 'h');
+            if (m) parts.push(m + 'm');
+            parts.push(s + 's');
+            el.textContent = parts.join(' ');
+        });
+    }
+
+    updateCountdowns();
+    setInterval(updateCountdowns, 1000);
+    document.body.addEventListener('htmx:afterSwap', function () {
+        updateCountdowns();
+    });
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

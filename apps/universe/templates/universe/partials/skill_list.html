@@ -1,0 +1,26 @@
+<div class="mb-4">
+    <h3 class="text-lg font-medium mb-3">{{ group.name }}</h3>
+
+    <div class="grid grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-2">
+        {% for skill in skills %}
+            <div class="flex items-center gap-2.5 p-3 rounded-xl bg-eve-surface border border-eve-border cursor-pointer transition-all hover:shadow-md hover:-translate-y-0.5"
+                 hx-get="{% url 'universe:type_detail' skill.type_id %}"
+                 hx-target="#detail-panel"
+                 hx-swap="innerHTML">
+                <img src="{{ skill.icon_url }}?size=64" alt="" class="w-10 h-10 rounded flex-shrink-0" loading="lazy"
+                     onerror="this.style.display='none'">
+                <div class="flex flex-col min-w-0">
+                    <span class="text-sm font-medium truncate">{{ skill.name }}</span>
+                    {% if skill.skill_details %}
+                        <span class="text-[0.7rem] text-eve-muted">
+          x{{ skill.skill_details.training_time_multiplier }}
+          &middot; {{ skill.skill_details.primary_attribute|capfirst }} / {{ skill.skill_details.secondary_attribute|capfirst }}
+        </span>
+                    {% endif %}
+                </div>
+            </div>
+        {% empty %}
+            <p class="text-sm text-eve-muted col-span-full p-4">No skills in this group.</p>
+        {% endfor %}
+    </div>
+</div>

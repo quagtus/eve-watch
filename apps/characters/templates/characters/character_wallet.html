@@ -1,0 +1,284 @@
+{% extends "base.html" %}
+{% load eve_formats %}
+{% block title %}{{ character.character_name }} Wallet - EVE WATCH{% endblock %}
+
+{% block content %}
+    <div class="p-6 max-w-[1100px]">
+        <div class="flex items-center gap-4 mb-5">
+            <img src="{{ character.portrait_url }}" alt="" class="w-14 h-14 rounded-full shadow-sm flex-shrink-0">
+            <div>
+                <h2 class="text-xl font-medium leading-tight">{{ character.character_name }}</h2>
+                <p class="text-sm text-eve-muted mt-0.5">Wallet</p>
+            </div>
+            {% if balance is not None %}
+                <div class="ml-auto text-2xl font-medium font-mono">{{ balance|isk }}</div>
+            {% endif %}
+        </div>
+
+        {% include "_partials/token_expired_warning.html" %}
+
+        <!-- Filters -->
+        <form method="get"
+              class="flex items-center gap-2 flex-wrap p-2.5 mb-4 bg-eve-surface rounded-xl border border-eve-border shadow-sm">
+            <div class="flex items-center gap-1.5 flex-1 min-w-[140px]">
+                <span class="material-icons text-lg text-eve-muted">search</span>
+                <input type="text" name="q" value="{{ filter_query }}" placeholder="Search description..."
+                       class="flex-1 border-none outline-none font-[inherit] text-sm bg-transparent text-eve-text placeholder:text-eve-muted">
+            </div>
+            <select name="type"
+                    class="px-2.5 py-1.5 border border-eve-border rounded-lg bg-eve-surface font-[inherit] text-xs text-eve-text cursor-pointer">
+                <option value="">All Types</option>
+                {% for rt in ref_types %}
+                    <option value="{{ rt }}" {% if filter_type == rt %}selected{% endif %}>{{ rt }}</option>
+                {% endfor %}
+            </select>
+            <div class="flex items-center gap-1.5">
+                <label class="text-xs text-eve-muted">From</label>
+                <input type="date" name="from" value="{{ filter_from }}"
+                       class="px-2 py-1.5 border border-eve-border rounded-lg bg-eve-surface font-[inherit] text-xs text-eve-text cursor-pointer">
+            </div>
+            <div class="flex items-center gap-1.5">
+                <label class="text-xs text-eve-muted">To</label>
+                <input type="date" name="to" value="{{ filter_to }}"
+                       class="px-2 py-1.5 border border-eve-border rounded-lg bg-eve-surface font-[inherit] text-xs text-eve-text cursor-pointer">
+            </div>
+            <button type="submit"
+                    class="inline-flex items-center gap-1 px-3.5 py-1.5 border-none rounded-lg bg-eve-accent text-white font-[inherit] text-xs font-medium cursor-pointer transition-opacity hover:opacity-90">
+                <span class="material-icons text-lg">filter_list</span>
+                Apply
+            </button>
+            {% if filter_query or filter_type or filter_from != filter_to %}
+                <a href="{% url 'characters:character_wallet_view' character.character_id %}"
+                   class="text-xs text-eve-muted no-underline hover:text-eve-negative">Clear</a>
+            {% endif %}
+        </form>
+
+        <!-- Chart -->
+        {% if journal %}
+            <div class="bg-eve-surface rounded-xl border border-eve-border shadow-sm p-4 mb-4">
+                <!-- Chart header with totals and view toggle -->
+                <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+                    <div class="flex items-center gap-4">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-eve-positive"></span>
+                            <span class="text-xs text-eve-muted">Income</span>
+                            <span class="text-xs font-mono font-medium text-eve-positive">{{ total_income|isk }}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-eve-negative"></span>
+                            <span class="text-xs text-eve-muted">Outcome</span>
+                            <span class="text-xs font-mono font-medium text-eve-negative">{{ total_outcome|isk }}</span>
+                        </div>
+                    </div>
+                    <div class="flex rounded-lg overflow-hidden border border-eve-border">
+                        <button type="button" onclick="setChartView('both')" id="btn-both"
+                                class="px-3 py-1 text-[0.65rem] font-medium transition-colors bg-eve-accent text-white">Both</button>
+                        <button type="button" onclick="setChartView('income')" id="btn-income"
+                                class="px-3 py-1 text-[0.65rem] font-medium transition-colors bg-eve-panel text-eve-muted hover:text-eve-text">Income</button>
+                        <button type="button" onclick="setChartView('outcome')" id="btn-outcome"
+                                class="px-3 py-1 text-[0.65rem] font-medium transition-colors bg-eve-panel text-eve-muted hover:text-eve-text">Outcome</button>
+                    </div>
+                </div>
+                <!-- Chart canvas -->
+                <div class="relative w-full" style="height: 220px;">
+                    <canvas id="walletChart" class="w-full h-full"></canvas>
+                </div>
+            </div>
+        {% endif %}
+
+        <!-- Journal -->
+        {% if journal %}
+            <div class="bg-eve-surface rounded-xl border border-eve-border shadow-sm overflow-hidden">
+                <table class="w-full border-collapse text-xs">
+                    <thead>
+                    <tr>
+                        <th class="text-left px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border">
+                            Date
+                        </th>
+                        <th class="text-left px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border">
+                            Type
+                        </th>
+                        <th class="text-left px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border hidden sm:table-cell">
+                            Description
+                        </th>
+                        <th class="text-right px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border">
+                            Amount
+                        </th>
+                        <th class="text-right px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border hidden md:table-cell">
+                            Balance
+                        </th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for entry in journal %}
+                        <tr class="hover:bg-eve-panel transition-colors">
+                            <td class="px-2.5 py-2 border-b border-eve-border text-eve-muted whitespace-nowrap">{{ entry.date|truncatechars:16 }}</td>
+                            <td class="px-2.5 py-2 border-b border-eve-border">
+                                <span class="text-[0.7rem] px-1.5 py-px rounded bg-eve-panel text-eve-muted whitespace-nowrap">{{ entry.ref_type|default:"—" }}</span>
+                            </td>
+                            <td class="px-2.5 py-2 border-b border-eve-border max-w-[300px] truncate hidden sm:table-cell">{{ entry.description|default:"—"|truncatechars:80 }}</td>
+                            <td class="text-right px-2.5 py-2 border-b border-eve-border font-mono {% if entry.amount >= 0 %}text-eve-positive{% else %}text-eve-negative{% endif %}">
+                                {% if entry.amount >= 0 %}+{% endif %}{{ entry.amount|num_fmt }}
+                            </td>
+                            <td class="text-right px-2.5 py-2 border-b border-eve-border font-mono hidden md:table-cell">
+                                {% if entry.balance %}{{ entry.balance|num_fmt }}{% else %}—{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="text-sm text-eve-muted p-6">No wallet entries{% if filter_query or filter_type %} matching your
+                filters{% endif %}.</p>
+        {% endif %}
+    </div>
+
+    {% if journal %}
+    <script>
+    (function() {
+        const rawData = {{ chart_data_json|safe }};
+        const canvas = document.getElementById('walletChart');
+        if (!canvas || !rawData.length) return;
+        const ctx = canvas.getContext('2d');
+
+        // Get CSS variable colors
+        const cs = getComputedStyle(document.documentElement);
+        const positiveColor = cs.getPropertyValue('--eve-positive').trim() || '#30d158';
+        const negativeColor = cs.getPropertyValue('--eve-negative').trim() || '#ff453a';
+        const mutedColor = cs.getPropertyValue('--eve-muted').trim() || '#888';
+        const borderColor = cs.getPropertyValue('--eve-border').trim() || '#333';
+
+        let currentView = 'both';
+
+        function formatISK(val) {
+            if (val >= 1e9) return (val / 1e9).toFixed(1) + 'B';
+            if (val >= 1e6) return (val / 1e6).toFixed(1) + 'M';
+            if (val >= 1e3) return (val / 1e3).toFixed(1) + 'K';
+            return val.toFixed(0);
+        }
+
+        function draw() {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+            const W = rect.width, H = rect.height;
+
+            ctx.clearRect(0, 0, W, H);
+
+            // Filter and sort data by the selected view
+            let data = rawData.map(d => ({
+                type: d.type,
+                income: d.income,
+                outcome: d.outcome,
+                value: currentView === 'income' ? d.income :
+                       currentView === 'outcome' ? d.outcome :
+                       d.income + d.outcome
+            })).filter(d => d.value > 0);
+
+            data.sort((a, b) => b.value - a.value);
+            if (data.length > 12) {
+                const top = data.slice(0, 11);
+                const rest = data.slice(11);
+                top.push({
+                    type: 'Other',
+                    income: rest.reduce((s, d) => s + d.income, 0),
+                    outcome: rest.reduce((s, d) => s + d.outcome, 0),
+                    value: rest.reduce((s, d) => s + d.value, 0)
+                });
+                data = top;
+            }
+
+            if (!data.length) {
+                ctx.fillStyle = mutedColor;
+                ctx.font = '12px Roboto, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('No data for selected view', W / 2, H / 2);
+                return;
+            }
+
+            const maxVal = Math.max(...data.map(d => {
+                if (currentView === 'both') return Math.max(d.income, d.outcome);
+                return d.value;
+            }));
+
+            const marginLeft = 70, marginRight = 16, marginTop = 8, marginBottom = 60;
+            const chartW = W - marginLeft - marginRight;
+            const chartH = H - marginTop - marginBottom;
+            const barGroupW = chartW / data.length;
+            const barGap = Math.max(2, barGroupW * 0.2);
+
+            // Y axis
+            ctx.strokeStyle = borderColor;
+            ctx.lineWidth = 0.5;
+            const ySteps = 4;
+            ctx.font = '10px Roboto Mono, monospace';
+            ctx.textAlign = 'right';
+            ctx.fillStyle = mutedColor;
+            for (let i = 0; i <= ySteps; i++) {
+                const y = marginTop + (chartH / ySteps) * i;
+                const val = maxVal * (1 - i / ySteps);
+                ctx.beginPath();
+                ctx.moveTo(marginLeft, y);
+                ctx.lineTo(W - marginRight, y);
+                ctx.stroke();
+                ctx.fillText(formatISK(val), marginLeft - 6, y + 3);
+            }
+
+            // Bars
+            data.forEach((d, i) => {
+                const x = marginLeft + barGroupW * i;
+
+                if (currentView === 'both') {
+                    const bw = (barGroupW - barGap) / 2;
+                    // Income bar
+                    const ih = maxVal > 0 ? (d.income / maxVal) * chartH : 0;
+                    ctx.fillStyle = positiveColor;
+                    ctx.globalAlpha = 0.85;
+                    ctx.fillRect(x + barGap / 2, marginTop + chartH - ih, bw, ih);
+                    // Outcome bar
+                    const oh = maxVal > 0 ? (d.outcome / maxVal) * chartH : 0;
+                    ctx.fillStyle = negativeColor;
+                    ctx.fillRect(x + barGap / 2 + bw, marginTop + chartH - oh, bw, oh);
+                } else {
+                    const bw = barGroupW - barGap;
+                    const bh = maxVal > 0 ? (d.value / maxVal) * chartH : 0;
+                    ctx.fillStyle = currentView === 'income' ? positiveColor : negativeColor;
+                    ctx.globalAlpha = 0.85;
+                    ctx.fillRect(x + barGap / 2, marginTop + chartH - bh, bw, bh);
+                }
+                ctx.globalAlpha = 1;
+
+                // X label
+                ctx.save();
+                ctx.translate(x + barGroupW / 2, marginTop + chartH + 6);
+                ctx.rotate(Math.PI / 4);
+                ctx.font = '9px Roboto, sans-serif';
+                ctx.textAlign = 'left';
+                ctx.fillStyle = mutedColor;
+                const label = d.type.length > 18 ? d.type.slice(0, 16) + '..' : d.type;
+                ctx.fillText(label, 0, 0);
+                ctx.restore();
+            });
+        }
+
+        window.setChartView = function(view) {
+            currentView = view;
+            ['both', 'income', 'outcome'].forEach(v => {
+                const btn = document.getElementById('btn-' + v);
+                if (v === view) {
+                    btn.className = 'px-3 py-1 text-[0.65rem] font-medium transition-colors bg-eve-accent text-white';
+                } else {
+                    btn.className = 'px-3 py-1 text-[0.65rem] font-medium transition-colors bg-eve-panel text-eve-muted hover:text-eve-text';
+                }
+            });
+            draw();
+        };
+
+        draw();
+        window.addEventListener('resize', draw);
+    })();
+    </script>
+    {% endif %}
+{% endblock %}

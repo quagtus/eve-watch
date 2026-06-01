@@ -1,0 +1,28 @@
+{% for char in characters %}
+    <div class="char-item {% if char.character_id == active_character_id %}char-item-active{% endif %}">
+        <img src="{{ char.portrait_url_32 }}" alt="{{ char.character_name }}" class="char-portrait-sm">
+        <div class="char-item-info">
+            <span class="char-item-name">{{ char.character_name }}</span>
+            {% if char.corporation_name %}
+                <span class="char-item-corp">{{ char.corporation_name }}</span>
+            {% endif %}
+        </div>
+        <div class="char-item-actions">
+            {% if char.character_id != active_character_id %}
+                <a href="{% url 'characters:character_switch' char.character_id %}" class="char-btn" title="Switch">
+                    <span class="material-icons" style="font-size:18px">swap_horiz</span>
+                </a>
+            {% endif %}
+            <form method="post" action="{% url 'characters:character_remove' char.character_id %}"
+                  onsubmit="return confirm('Remove {{ char.character_name }}?');"
+                  style="display:inline">
+                {% csrf_token %}
+                <button type="submit" class="char-btn char-btn-danger" title="Remove">
+                    <span class="material-icons" style="font-size:18px">close</span>
+                </button>
+            </form>
+        </div>
+    </div>
+{% empty %}
+    <div class="char-empty">No characters added yet.</div>
+{% endfor %}

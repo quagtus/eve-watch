@@ -1,0 +1,15 @@
+<div class="tree-node">
+    <div class="flex items-center gap-1 px-3 py-1.5 cursor-pointer transition-colors hover:bg-eve-panel select-none"
+         onclick="toggleTreeNode(this)">
+        {% if node.child_count > 0 or not node.has_types %}
+            <span class="material-icons text-lg text-eve-muted transition-transform tree-chevron">chevron_right</span>
+        {% else %}
+            <span class="w-[18px]"></span>
+        {% endif %}
+        <span class="material-icons text-lg text-eve-muted">{% if node.has_types %}inventory_2{% else %}
+            folder{% endif %}</span>
+        <span class="text-sm truncate">{{ node.name }}</span>
+    </div>
+    <div class="tree-children" data-url="{% url 'universe:market_group_children' node.market_group_id %}"
+         data-loaded="false"></div>
+</div>

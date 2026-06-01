@@ -1,0 +1,299 @@
+{% extends "base.html" %}
+{% load eve_formats %}
+{% block title %}{{ fitting.name }} - {{ character.character_name }} - EVE WATCH{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6 max-w-[1100px] mx-auto">
+    <!-- Header -->
+    <div class="flex items-start gap-4 mb-5">
+        {% if fitting.ship_icon_url %}
+            <img src="{{ fitting.ship_icon_url }}?size=128" alt="" class="w-16 h-16 md:w-20 md:h-20 rounded-xl shadow-sm flex-shrink-0">
+        {% endif %}
+        <div class="flex-1 min-w-0">
+            <h2 class="text-xl font-medium leading-tight">{{ fitting.name }}</h2>
+            <p class="text-sm text-eve-muted mt-0.5">{{ fitting.ship_name }}</p>
+            {% if fitting.description %}
+                <p class="text-xs text-eve-muted mt-1">{{ fitting.description }}</p>
+            {% endif %}
+        </div>
+        <div class="flex items-center gap-2 flex-shrink-0">
+            <a href="{% url 'characters:character_fittings' character.character_id %}"
+               class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-eve-panel text-xs text-eve-muted no-underline hover:bg-eve-accent-hover hover:text-eve-text transition-colors">
+                <span class="material-icons text-sm">arrow_back</span> <span class="hidden sm:inline">Back</span>
+            </a>
+            <button type="button" onclick="copyEFT()"
+                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-eve-panel text-xs text-eve-muted cursor-pointer border-none hover:text-eve-text transition-colors"
+                    id="copy-btn">
+                <span class="material-icons text-sm">content_copy</span> <span class="hidden sm:inline">Copy EFT</span>
+            </button>
+            {% if token_valid %}
+            <a href="{% url 'characters:character_fitting_import' character.character_id %}?from={{ fitting.fitting_id }}"
+               class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-eve-panel text-xs text-eve-muted no-underline cursor-pointer hover:text-eve-text transition-colors">
+                <span class="material-icons text-sm">edit_note</span> <span class="hidden sm:inline">Duplicate</span>
+            </a>
+            <form method="post" action="{% url 'characters:character_fitting_create_plan' character.character_id fitting.fitting_id %}">
+                {% csrf_token %}
+                <button type="submit"
+                        class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-eve-accent-dim text-eve-accent text-xs font-medium cursor-pointer border-none transition-opacity hover:opacity-80"
+                        title="Create a skill plan from all items in this fitting">
+                    <span class="material-icons text-sm">school</span> <span class="hidden sm:inline">Skill Plan</span>
+                </button>
+            </form>
+            {% endif %}
+            <form method="post" action="{% url 'characters:character_fitting_delete' character.character_id fitting.fitting_id %}"
+                  onsubmit="return confirm('Delete this fitting?')">
+                {% csrf_token %}
+                <button type="submit"
+                        class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-eve-negative-dim text-eve-negative text-xs font-medium cursor-pointer border-none transition-opacity hover:opacity-80">
+                    <span class="material-icons text-sm">delete</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    {% include "_partials/token_expired_warning.html" %}
+
+    {% if grand_total_price %}
+        {% include "characters/_partials/jita_totals.html" with banner_margin=5 %}
+    {% endif %}
+
+    {% if fitting %}
+        <!-- Radial Fitting Display -->
+        <div class="flex justify-center mb-6">
+            <div class="fit-radial">
+                <!-- Ring -->
+                <div class="fit-ring"></div>
+                <div class="fit-ring-inner"></div>
+
+                <!-- Ship render -->
+                <img src="{{ fitting.ship_icon_url }}?size=512" alt="{{ fitting.ship_name }}"
+                     class="fit-ship" draggable="false">
+
+                <!-- Rack labels -->
+                <div class="fit-rack-label" style="--a: 0deg; --d: -118px;">
+                    <span class="text-[9px] font-bold uppercase tracking-widest" style="color: var(--c-high);">H</span>
+                </div>
+                <div class="fit-rack-label" style="--a: 90deg; --d: -118px;">
+                    <span class="text-[9px] font-bold uppercase tracking-widest" style="color: var(--c-med);">M</span>
+                </div>
+                <div class="fit-rack-label" style="--a: 180deg; --d: -118px;">
+                    <span class="text-[9px] font-bold uppercase tracking-widest" style="color: var(--c-low);">L</span>
+                </div>
+                <div class="fit-rack-label" style="--a: -65deg; --d: -110px;">
+                    <span class="text-[9px] font-bold uppercase tracking-widest" style="color: var(--c-rig);">R</span>
+                </div>
+
+                <!-- Module slots -->
+                {% for slot in radial_slots %}
+                    <div class="fit-slot fit-slot--{{ slot.css_class }}{% if not slot.filled %} fit-slot--empty{% endif %}"
+                         style="--a: {{ slot.angle }}deg;"
+                         {% if slot.type_name %}title="{{ slot.type_name }}{% if slot.unit_price %} — {{ slot.unit_price|isk }}{% endif %}"{% endif %}>
+                        {% if slot.filled %}
+                            <img src="{{ slot.icon_url }}?size=64" alt="{{ slot.type_name }}" draggable="false">
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Below: Drones, Cargo, EFT -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- Drone Bay -->
+            <div class="bg-eve-surface rounded-xl border border-eve-border shadow-sm overflow-hidden">
+                <div class="flex items-center gap-1.5 px-3 py-2 border-b border-eve-border">
+                    <span class="material-icons text-sm text-eve-muted">bug_report</span>
+                    <span class="text-xs font-medium uppercase tracking-wider text-eve-muted">Drone Bay</span>
+                </div>
+                {% if drone_groups %}
+                    {% for d in drone_groups %}
+                        <div class="flex items-center gap-2.5 px-3 py-1.5 {% if not forloop.last %}border-b border-eve-border{% endif %}">
+                            <img src="{{ d.icon_url }}?size=64" alt="" class="w-8 h-8 rounded flex-shrink-0" loading="lazy">
+                            <div class="flex-1 min-w-0">
+                                <div class="text-xs font-medium truncate">{{ d.type_name }}</div>
+                                {% if d.line_total %}
+                                    <div class="text-[0.65rem] text-eve-muted font-mono">{{ d.line_total|isk }}</div>
+                                {% endif %}
+                            </div>
+                            <span class="text-[0.65rem] text-eve-muted font-mono">x{{ d.quantity }}</span>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="px-3 py-4 text-center text-xs text-eve-muted">Empty</div>
+                {% endif %}
+            </div>
+
+            <!-- Cargo -->
+            <div class="bg-eve-surface rounded-xl border border-eve-border shadow-sm overflow-hidden">
+                <div class="flex items-center gap-1.5 px-3 py-2 border-b border-eve-border">
+                    <span class="material-icons text-sm text-eve-muted">inventory_2</span>
+                    <span class="text-xs font-medium uppercase tracking-wider text-eve-muted">Cargo</span>
+                </div>
+                {% if cargo_items %}
+                    <div class="flex flex-wrap gap-1.5 p-2.5">
+                        {% for item in cargo_items %}
+                            <div class="relative group" title="{{ item.type_name }}{% if item.quantity > 1 %} x{{ item.quantity }}{% endif %}{% if item.line_total %} — {{ item.line_total|isk }}{% endif %}">
+                                <img src="{{ item.icon_url }}?size=64" alt="{{ item.type_name }}"
+                                     class="w-9 h-9 rounded border border-eve-border bg-eve-panel" loading="lazy">
+                                {% if item.quantity > 1 %}
+                                    <span class="absolute -bottom-0.5 -right-0.5 text-[8px] font-mono font-bold bg-black/80 text-white px-1 rounded leading-tight">{{ item.quantity }}</span>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="px-3 py-4 text-center text-xs text-eve-muted">Empty</div>
+                {% endif %}
+            </div>
+
+            <!-- EFT Export -->
+            <div class="bg-eve-surface rounded-xl border border-eve-border shadow-sm overflow-hidden">
+                <div class="flex items-center gap-1.5 px-3 py-2 border-b border-eve-border">
+                    <span class="material-icons text-sm text-eve-muted">code</span>
+                    <span class="text-xs font-medium uppercase tracking-wider text-eve-muted">EFT Format</span>
+                </div>
+                <div class="p-2.5 max-h-[300px] overflow-y-auto">
+                    <pre id="eft-text" class="text-[11px] font-mono whitespace-pre-wrap text-eve-text leading-relaxed m-0">{{ eft_text }}</pre>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <p class="text-sm text-eve-muted p-6">Fitting not found.</p>
+    {% endif %}
+</div>
+
+<style>
+    .fit-radial {
+        --size: 420px;
+        --ring-r: 165px;
+        --slot-s: 38px;
+        --c-high: #d4872c;
+        --c-med: #5c8adb;
+        --c-low: #5fb565;
+        --c-rig: #9b7fd4;
+        position: relative;
+        width: var(--size);
+        height: var(--size);
+    }
+
+    @media (max-width: 460px) {
+        .fit-radial {
+            --size: 340px;
+            --ring-r: 132px;
+            --slot-s: 32px;
+        }
+    }
+
+    .fit-ring {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        width: calc(var(--ring-r) * 2 + var(--slot-s));
+        height: calc(var(--ring-r) * 2 + var(--slot-s));
+        border-radius: 50%;
+        border: 1.5px solid var(--eve-border, rgba(255,255,255,0.08));
+    }
+
+    .fit-ring-inner {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        width: calc(var(--ring-r) * 2 - var(--slot-s));
+        height: calc(var(--ring-r) * 2 - var(--slot-s));
+        border-radius: 50%;
+        border: 1.5px solid var(--eve-border, rgba(255,255,255,0.08));
+        background: radial-gradient(circle, transparent 60%, rgba(0,0,0,0.3) 100%);
+    }
+
+    .fit-ship {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        width: 45%;
+        height: 45%;
+        object-fit: contain;
+        filter: drop-shadow(0 0 20px rgba(0,0,0,0.5));
+        pointer-events: none;
+    }
+
+    .fit-slot {
+        position: absolute;
+        top: 50%; left: 50%;
+        width: var(--slot-s);
+        height: var(--slot-s);
+        margin: calc(var(--slot-s) / -2);
+        transform: rotate(var(--a)) translateY(calc(var(--ring-r) * -1)) rotate(calc(var(--a) * -1));
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+        z-index: 2;
+    }
+
+    .fit-slot img {
+        width: 100%;
+        height: 100%;
+        border-radius: 5px;
+        display: block;
+    }
+
+    .fit-slot--high {
+        border: 1.5px solid var(--c-high);
+        background: rgba(212, 135, 44, 0.1);
+        box-shadow: 0 0 6px rgba(212, 135, 44, 0.15);
+    }
+    .fit-slot--med {
+        border: 1.5px solid var(--c-med);
+        background: rgba(92, 138, 219, 0.1);
+        box-shadow: 0 0 6px rgba(92, 138, 219, 0.15);
+    }
+    .fit-slot--low {
+        border: 1.5px solid var(--c-low);
+        background: rgba(95, 181, 101, 0.1);
+        box-shadow: 0 0 6px rgba(95, 181, 101, 0.15);
+    }
+    .fit-slot--rig {
+        border: 1.5px solid var(--c-rig);
+        background: rgba(155, 127, 212, 0.1);
+        box-shadow: 0 0 6px rgba(155, 127, 212, 0.15);
+    }
+
+    .fit-slot--empty {
+        opacity: 0.25;
+        border-style: dashed;
+        box-shadow: none;
+    }
+
+    .fit-slot:not(.fit-slot--empty):hover {
+        transform: rotate(var(--a)) translateY(calc(var(--ring-r) * -1)) rotate(calc(var(--a) * -1)) scale(1.2);
+        z-index: 10;
+        box-shadow: 0 0 12px rgba(255,255,255,0.2);
+    }
+
+    .fit-rack-label {
+        position: absolute;
+        top: 50%; left: 50%;
+        width: 20px; height: 20px;
+        margin: -10px;
+        transform: rotate(var(--a)) translateY(var(--d)) rotate(calc(var(--a) * -1));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1;
+        opacity: 0.6;
+    }
+</style>
+
+<script>
+function copyEFT() {
+    const text = document.getElementById('eft-text').textContent;
+    navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById('copy-btn');
+        btn.innerHTML = '<span class="material-icons text-sm">check</span> <span class="hidden sm:inline">Copied</span>';
+        setTimeout(() => {
+            btn.innerHTML = '<span class="material-icons text-sm">content_copy</span> <span class="hidden sm:inline">Copy EFT</span>';
+        }, 2000);
+    });
+}
+</script>
+{% endblock %}

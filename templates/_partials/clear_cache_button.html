@@ -1,0 +1,6 @@
+<button hx-post="{% url 'core:clear_cache' %}" hx-swap="innerHTML" hx-target="this"
+        hx-confirm="Clear all server cache?"
+        class="flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] text-eve-muted hover:text-eve-text hover:bg-eve-panel transition-colors cursor-pointer bg-transparent border-none w-full">
+    <span class="material-icons text-sm">cached</span>
+    <span>Clear Cache</span>
+</button>

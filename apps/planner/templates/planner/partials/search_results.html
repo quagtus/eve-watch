@@ -1,0 +1,50 @@
+{% if query %}
+    {% if results %}
+        <div class="py-1">
+            {% for type in results %}
+                <div class="flex items-center gap-2.5 px-3 py-2 transition-colors hover:bg-eve-panel">
+                    <img src="{{ type.icon_url }}?size=32" alt="" class="w-6 h-6 rounded flex-shrink-0" loading="lazy"
+                         onerror="this.style.display='none'">
+                    <div class="flex-1 min-w-0">
+                        <div class="text-sm font-medium truncate">{{ type.name }}</div>
+                        <div class="text-[0.7rem] text-eve-muted">
+                            {{ type.group.name }}
+                            {% if type.has_skill_details %}
+                                <span class="text-eve-accent">&middot; Skill</span>{% endif %}
+                        </div>
+                    </div>
+
+                    {% if type.has_skill_details %}
+                        <!-- Skill: level buttons -->
+                        <div class="flex gap-0.5 flex-shrink-0">
+                            {% for lvl in "12345" %}
+                                <button hx-post="{% url 'planner:add_skill' plan_id %}"
+                                        hx-vals='{"skill_type_id": "{{ type.type_id }}", "level": "{{ lvl }}"}'
+                                        hx-target="#plan-content"
+                                        hx-include="#character-select"
+                                        class="w-7 h-7 text-xs font-medium rounded bg-eve-panel text-eve-muted hover:bg-eve-accent hover:text-white transition-colors cursor-pointer border-none"
+                                        title="Add to level {{ lvl }}">
+                                    {{ lvl }}
+                                </button>
+                            {% endfor %}
+                        </div>
+                    {% elif type.has_required_skills %}
+                        <!-- Item with required skills -->
+                        <button hx-post="{% url 'planner:add_item' plan_id %}"
+                                hx-vals='{"type_id": "{{ type.type_id }}"}'
+                                hx-target="#plan-content"
+                                hx-include="#character-select"
+                                class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-eve-accent text-white hover:opacity-90 transition-opacity cursor-pointer border-none flex-shrink-0">
+                            <span class="material-icons text-sm">add</span>
+                            Skills
+                        </button>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="px-3 py-4 text-center">
+            <p class="text-sm text-eve-muted">No results for "{{ query }}"</p>
+        </div>
+    {% endif %}
+{% endif %}

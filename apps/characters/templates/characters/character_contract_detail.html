@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+{% load eve_formats %}
+{% block title %}Contract #{{ contract.contract_id }} - {{ character.character_name }} - EVE WATCH{% endblock %}
+
+{% block content %}
+    <div class="p-6 max-w-[1000px]">
+        <!-- Header -->
+        <div class="flex items-center gap-4 mb-5">
+            <img src="{{ character.portrait_url }}" alt="" class="w-14 h-14 rounded-full shadow-sm flex-shrink-0">
+            <div class="flex-1">
+                <h2 class="text-xl font-medium leading-tight">{{ character.character_name }}</h2>
+                <p class="text-sm text-eve-muted mt-0.5">
+                    Contract #{{ contract.contract_id }}
+                </p>
+            </div>
+            <a href="{% url 'characters:character_contracts_view' character.character_id %}"
+               class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-eve-panel text-xs text-eve-muted no-underline hover:bg-eve-accent-hover hover:text-eve-text transition-colors">
+                <span class="material-icons text-sm">arrow_back</span> Back to Contracts
+            </a>
+        </div>
+
+        {% include "_partials/token_expired_warning.html" %}
+
+        {% if contract %}
+            <!-- Contract Info Card -->
+            <div class="bg-eve-surface rounded-xl border border-eve-border shadow-sm p-4 mb-4">
+                <div class="flex items-center gap-3 mb-4">
+                    <span class="text-[0.65rem] font-medium uppercase tracking-wider px-2.5 py-1 rounded-full
+                      {% if contract.status == 'outstanding' %}bg-eve-accent-dim text-eve-accent
+                      {% elif contract.status == 'finished' %}bg-eve-positive-dim text-eve-positive
+                      {% elif contract.status == 'in_progress' %}bg-eve-warning-dim text-eve-warning
+                      {% elif contract.status == 'deleted' or contract.status == 'failed' or contract.status == 'rejected' %}bg-eve-negative-dim text-eve-negative
+                      {% else %}bg-eve-panel text-eve-muted{% endif %}">{{ contract.status|default:"Unknown" }}</span>
+                    <span class="text-[0.7rem] px-2 py-0.5 rounded bg-eve-panel text-eve-muted">{{ contract.type|default:"Unknown" }}</span>
+                    {% if contract.title %}
+                        <span class="text-sm font-medium">{{ contract.title }}</span>
+                    {% endif %}
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-xs">
+                    <!-- Issuer -->
+                    <div class="flex items-center gap-2 py-1.5 border-b border-eve-border">
+                        <span class="text-eve-muted w-24 flex-shrink-0">Issued by</span>
+                        <span class="font-medium">{{ issuer_name|default:"—" }}</span>
+                    </div>
+
+                    <!-- Assignee -->
+                    {% if contract.assignee_id %}
+                        <div class="flex items-center gap-2 py-1.5 border-b border-eve-border">
+                            <span class="text-eve-muted w-24 flex-shrink-0">Assigned to</span>
+                            <span class="font-medium">{{ assignee_name|default:"—" }}</span>
+                        </div>
+                    {% endif %}
+
+                    <!-- Acceptor -->
+                    {% if contract.acceptor_id %}
+                        <div class="flex items-center gap-2 py-1.5 border-b border-eve-border">
+                            <span class="text-eve-muted w-24 flex-shrink-0">Accepted by</span>
+                            <span class="font-medium">{{ acceptor_name|default:"—" }}</span>
+                        </div>
+                    {% endif %}
+
+                    <!-- Date Issued -->
+                    <div class="flex items-center gap-2 py-1.5 border-b border-eve-border">
+                        <span class="text-eve-muted w-24 flex-shrink-0">Issued</span>
+                        <span>{{ contract.date_issued|truncatechars:16 }}</span>
+                    </div>
+
+                    <!-- Date Expired -->
+                    {% if contract.date_expired %}
+                        <div class="flex items-center gap-2 py-1.5 border-b border-eve-border">
+                            <span class="text-eve-muted w-24 flex-shrink-0">Expires</span>
+                            <span>{{ contract.date_expired|truncatechars:16 }}</span>
+                        </div>
+                    {% endif %}
+
+                    <!-- Date Completed -->
+                    {% if contract.date_completed %}
+                        <div class="flex items-center gap-2 py-1.5 border-b border-eve-border">
+                            <span class="text-eve-muted w-24 flex-shrink-0">Completed</span>
+                            <span>{{ contract.date_completed|truncatechars:16 }}</span>
+                        </div>
+                    {% endif %}
+
+                    <!-- Start Location -->
+                    {% if start_location_name %}
+                        <div class="flex items-center gap-2 py-1.5 border-b border-eve-border">
+                            <span class="text-eve-muted w-24 flex-shrink-0">Start</span>
+                            <span class="truncate" title="{{ start_location_name }}">{{ start_location_name }}</span>
+                        </div>
+                    {% endif %}
+
+                    <!-- End Location -->
+                    {% if end_location_name %}
+                        <div class="flex items-center gap-2 py-1.5 border-b border-eve-border">
+                            <span class="text-eve-muted w-24 flex-shrink-0">End</span>
+                            <span class="truncate" title="{{ end_location_name }}">{{ end_location_name }}</span>
+                        </div>
+                    {% endif %}
+
+                    <!-- Price -->
+                    {% if contract.price %}
+                        <div class="flex items-center gap-2 py-1.5 border-b border-eve-border">
+                            <span class="text-eve-muted w-24 flex-shrink-0">Price</span>
+                            <span class="font-mono font-medium">{{ contract.price|isk }}</span>
+                        </div>
+                    {% endif %}
+
+                    <!-- Reward -->
+                    {% if contract.reward %}
+                        <div class="flex items-center gap-2 py-1.5 border-b border-eve-border">
+                            <span class="text-eve-muted w-24 flex-shrink-0">Reward</span>
+                            <span class="font-mono font-medium text-eve-positive">{{ contract.reward|isk }}</span>
+                        </div>
+                    {% endif %}
+
+                    <!-- Collateral -->
+                    {% if contract.collateral %}
+                        <div class="flex items-center gap-2 py-1.5 border-b border-eve-border">
+                            <span class="text-eve-muted w-24 flex-shrink-0">Collateral</span>
+                            <span class="font-mono">{{ contract.collateral|isk }}</span>
+                        </div>
+                    {% endif %}
+
+                    <!-- Buyout (auction) -->
+                    {% if contract.buyout %}
+                        <div class="flex items-center gap-2 py-1.5 border-b border-eve-border">
+                            <span class="text-eve-muted w-24 flex-shrink-0">Buyout</span>
+                            <span class="font-mono">{{ contract.buyout|isk }}</span>
+                        </div>
+                    {% endif %}
+
+                    <!-- Volume -->
+                    {% if contract.volume %}
+                        <div class="flex items-center gap-2 py-1.5 border-b border-eve-border">
+                            <span class="text-eve-muted w-24 flex-shrink-0">Volume</span>
+                            <span class="font-mono">{{ contract.volume|num_fmt }} m&sup3;</span>
+                        </div>
+                    {% endif %}
+
+                    <!-- Days to complete (courier) -->
+                    {% if contract.days_to_complete %}
+                        <div class="flex items-center gap-2 py-1.5 border-b border-eve-border">
+                            <span class="text-eve-muted w-24 flex-shrink-0">Days to complete</span>
+                            <span>{{ contract.days_to_complete }}</span>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Contract Items -->
+            {% if items %}
+                <div class="mb-4">
+                    <h3 class="text-sm font-medium mb-2 flex items-center gap-1.5">
+                        <span class="material-icons text-lg text-eve-muted">inventory_2</span>
+                        Items ({{ items|length }})
+                    </h3>
+
+                    {% if banner_totals or banner_primary %}
+                        {% include "characters/_partials/jita_totals.html" with banner_margin=3 %}
+                    {% endif %}
+
+                    <div class="bg-eve-surface rounded-xl border border-eve-border shadow-sm overflow-hidden">
+                        <table class="w-full border-collapse text-xs">
+                            <thead>
+                            <tr>
+                                <th class="text-left px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border w-10"></th>
+                                <th class="text-left px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border">Item</th>
+                                <th class="text-right px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border">Quantity</th>
+                                <th class="text-right px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border hidden sm:table-cell" title="Jita sell">Unit</th>
+                                <th class="text-right px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border hidden sm:table-cell">Line Total</th>
+                                <th class="text-center px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border">Type</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% for item in items %}
+                                <tr class="hover:bg-eve-panel transition-colors{% if not item.is_included %} opacity-60{% endif %}">
+                                    <td class="px-2.5 py-1.5 border-b border-eve-border">
+                                        {% if item.icon_url %}
+                                            <img src="{{ item.icon_url }}" alt="" class="w-7 h-7 rounded" loading="lazy">
+                                        {% endif %}
+                                    </td>
+                                    <td class="px-2.5 py-1.5 border-b border-eve-border">
+                                        <span class="font-medium{% if item.is_blueprint_copy %} text-eve-accent{% endif %}">{{ item.type_name }}{% if item.is_blueprint_copy %} <span class="text-[0.6rem] text-eve-accent">(BPC)</span>{% endif %}</span>
+                                    </td>
+                                    <td class="text-right px-2.5 py-1.5 border-b border-eve-border font-mono">{{ item.quantity|num_fmt }}</td>
+                                    <td class="text-right px-2.5 py-1.5 border-b border-eve-border font-mono text-eve-muted hidden sm:table-cell">{% if item.unit_price %}{{ item.unit_price|num_fmt }}{% else %}—{% endif %}</td>
+                                    <td class="text-right px-2.5 py-1.5 border-b border-eve-border font-mono hidden sm:table-cell">{% if item.line_total %}{{ item.line_total|isk }}{% else %}—{% endif %}</td>
+                                    <td class="text-center px-2.5 py-1.5 border-b border-eve-border">
+                                        {% if item.is_included %}
+                                            <span class="text-[0.6rem] px-1.5 py-px rounded-full bg-eve-positive-dim text-eve-positive">Included</span>
+                                        {% else %}
+                                            <span class="text-[0.6rem] px-1.5 py-px rounded-full bg-eve-warning-dim text-eve-warning">Requested</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            {% endif %}
+
+            <!-- Bids (auction) -->
+            {% if bids %}
+                <div class="mb-4">
+                    <h3 class="text-sm font-medium mb-2 flex items-center gap-1.5">
+                        <span class="material-icons text-lg text-eve-muted">gavel</span>
+                        Bids ({{ bids|length }})
+                    </h3>
+                    <div class="bg-eve-surface rounded-xl border border-eve-border shadow-sm overflow-hidden">
+                        <table class="w-full border-collapse text-xs">
+                            <thead>
+                            <tr>
+                                <th class="text-left px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border">Bidder</th>
+                                <th class="text-right px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border">Amount</th>
+                                <th class="text-left px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border">Date</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% for bid in bids %}
+                                <tr class="hover:bg-eve-panel transition-colors">
+                                    <td class="px-2.5 py-2 border-b border-eve-border font-medium">{{ bid.bidder_name }}</td>
+                                    <td class="text-right px-2.5 py-2 border-b border-eve-border font-mono">{{ bid.amount|isk }}</td>
+                                    <td class="px-2.5 py-2 border-b border-eve-border text-eve-muted whitespace-nowrap">{{ bid.date_bid|truncatechars:16 }}</td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            {% endif %}
+
+            {% if not items and not bids %}
+                <p class="text-sm text-eve-muted p-6">No items or bids for this contract.</p>
+            {% endif %}
+        {% else %}
+            <p class="text-sm text-eve-muted p-6">Contract not found.</p>
+        {% endif %}
+    </div>
+{% endblock %}

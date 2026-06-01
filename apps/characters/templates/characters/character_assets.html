@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% load eve_formats %}
+{% block title %}{{ character.character_name }} Assets - EVE WATCH{% endblock %}
+
+{% block content %}
+    <div class="p-6 max-w-[1200px]">
+        <div class="flex items-center gap-4 mb-5">
+            <img src="{{ character.portrait_url }}" alt="" class="w-14 h-14 rounded-full shadow-sm flex-shrink-0">
+            <div>
+                <h2 class="text-xl font-medium leading-tight">{{ character.character_name }}</h2>
+                <p class="text-sm text-eve-muted mt-0.5">Assets</p>
+            </div>
+            {% if total_items %}
+                <div class="ml-auto text-right">
+                    <div class="text-lg font-medium">{{ total_items|num_fmt }} items</div>
+                    <div class="text-xs text-eve-muted">{{ total_quantity|num_fmt }} total units</div>
+                </div>
+            {% endif %}
+        </div>
+
+        {% include "_partials/token_expired_warning.html" %}
+
+        <!-- Filters -->
+        <form method="get"
+              class="flex items-center gap-2 flex-wrap p-2.5 mb-4 bg-eve-surface rounded-xl border border-eve-border shadow-sm">
+            <div class="flex items-center gap-1.5 flex-1 min-w-[160px]">
+                <span class="material-icons text-lg text-eve-muted">search</span>
+                <input type="text" name="q" value="{{ filter_query }}" placeholder="Search items..."
+                       class="flex-1 border-none outline-none font-[inherit] text-sm bg-transparent text-eve-text placeholder:text-eve-muted">
+            </div>
+            <select name="location"
+                    class="px-2.5 py-1.5 border border-eve-border rounded-lg bg-eve-surface font-[inherit] text-xs text-eve-text cursor-pointer max-w-[250px]">
+                <option value="">All Locations</option>
+                {% for loc_id, loc_name in locations %}
+                    <option value="{{ loc_id }}" {% if filter_location == loc_id|stringformat:"s" %}selected{% endif %}>{{ loc_name|truncatechars:50 }}</option>
+                {% endfor %}
+            </select>
+            <select name="category"
+                    class="px-2.5 py-1.5 border border-eve-border rounded-lg bg-eve-surface font-[inherit] text-xs text-eve-text cursor-pointer">
+                <option value="">All Categories</option>
+                {% for cat in categories %}
+                    <option value="{{ cat }}" {% if filter_category == cat %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit"
+                    class="inline-flex items-center gap-1 px-3.5 py-1.5 border-none rounded-lg bg-eve-accent text-white font-[inherit] text-xs font-medium cursor-pointer transition-opacity hover:opacity-90">
+                <span class="material-icons text-lg">filter_list</span>
+                Apply
+            </button>
+            {% if filter_query or filter_location or filter_category %}
+                <a href="{% url 'characters:character_assets_view' character.character_id %}"
+                   class="text-xs text-eve-muted no-underline hover:text-eve-negative">Clear</a>
+            {% endif %}
+        </form>
+
+        <!-- Asset groups by location -->
+        {% if location_groups %}
+            {% for loc in location_groups %}
+                <div class="mb-4">
+                    <div class="flex items-center gap-2 px-3 py-2 bg-eve-surface rounded-t-xl border border-eve-border cursor-pointer"
+                         onclick="this.nextElementSibling.classList.toggle('hidden'); this.querySelector('.loc-arrow').classList.toggle('rotate-180')">
+                        <span class="material-icons text-lg text-eve-muted">location_on</span>
+                        <span class="text-sm font-medium flex-1 truncate">{{ loc.location_name }}</span>
+                        <span class="text-xs text-eve-muted">{{ loc.items|length }} items &middot; {{ loc.total_quantity|num_fmt }} units</span>
+                        <span class="material-icons text-lg text-eve-muted loc-arrow transition-transform">expand_more</span>
+                    </div>
+                    <div class="bg-eve-surface rounded-b-xl border border-t-0 border-eve-border shadow-sm overflow-hidden">
+                        <table class="w-full border-collapse text-xs">
+                            <thead>
+                            <tr>
+                                <th class="text-left px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border w-10"></th>
+                                <th class="text-left px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border">Name</th>
+                                <th class="text-left px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border hidden sm:table-cell">Group</th>
+                                <th class="text-left px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border hidden md:table-cell">Category</th>
+                                <th class="text-right px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border">Qty</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% for item in loc.items %}
+                                {% if item.children %}
+                                    {# Container row — clickable to expand #}
+                                    <tr class="hover:bg-eve-panel transition-colors cursor-pointer bg-eve-panel/30"
+                                        onclick="toggleContainer(this, '{{ item.item_id }}')">
+                                        <td class="px-2.5 py-1.5 border-b border-eve-border">
+                                            {% if item.icon_url %}
+                                                <img src="{{ item.icon_url }}" alt="" class="w-7 h-7 rounded" loading="lazy">
+                                            {% endif %}
+                                        </td>
+                                        <td class="px-2.5 py-1.5 border-b border-eve-border">
+                                            <div class="flex items-center gap-1.5">
+                                                <span class="material-icons text-sm text-eve-muted container-arrow-{{ item.item_id }} transition-transform">chevron_right</span>
+                                                <div class="flex flex-col">
+                                                    <span class="font-medium">{{ item.display_name }}</span>
+                                                    {% if item.custom_name and item.custom_name != item.type_name %}
+                                                        <span class="text-[0.65rem] text-eve-muted">{{ item.type_name }}</span>
+                                                    {% endif %}
+                                                </div>
+                                                <span class="text-[0.6rem] px-1.5 py-px rounded-full bg-eve-accent-dim text-eve-accent ml-1">{{ item.children|length }}</span>
+                                            </div>
+                                        </td>
+                                        <td class="px-2.5 py-1.5 border-b border-eve-border text-eve-muted hidden sm:table-cell">{{ item.group }}</td>
+                                        <td class="px-2.5 py-1.5 border-b border-eve-border hidden md:table-cell">
+                                            <span class="text-[0.7rem] px-1.5 py-px rounded bg-eve-panel text-eve-muted whitespace-nowrap">{{ item.category }}</span>
+                                        </td>
+                                        <td class="text-right px-2.5 py-1.5 border-b border-eve-border font-mono">{{ item.quantity|num_fmt }}</td>
+                                    </tr>
+                                    {# Children rows — hidden by default #}
+                                    {% for child in item.children %}
+                                        <tr class="hover:bg-eve-panel transition-colors container-children-{{ item.item_id }} hidden">
+                                            <td class="pl-6 pr-2.5 py-1.5 border-b border-eve-border">
+                                                {% if child.icon_url %}
+                                                    <img src="{{ child.icon_url }}" alt="" class="w-6 h-6 rounded" loading="lazy">
+                                                {% endif %}
+                                            </td>
+                                            <td class="px-2.5 py-1.5 border-b border-eve-border">
+                                                <div class="flex flex-col pl-5">
+                                                    <span class="font-medium text-eve-muted{% if child.is_blueprint_copy %} text-eve-accent{% endif %}">{{ child.display_name }}{% if child.is_blueprint_copy %} <span class="text-[0.6rem] text-eve-accent">(BPC)</span>{% endif %}</span>
+                                                    {% if child.custom_name and child.custom_name != child.type_name %}
+                                                        <span class="text-[0.6rem] text-eve-muted">{{ child.type_name }}</span>
+                                                    {% endif %}
+                                                </div>
+                                            </td>
+                                            <td class="px-2.5 py-1.5 border-b border-eve-border text-eve-muted hidden sm:table-cell">{{ child.group }}</td>
+                                            <td class="px-2.5 py-1.5 border-b border-eve-border hidden md:table-cell">
+                                                <span class="text-[0.7rem] px-1.5 py-px rounded bg-eve-panel text-eve-muted whitespace-nowrap">{{ child.category }}</span>
+                                            </td>
+                                            <td class="text-right px-2.5 py-1.5 border-b border-eve-border font-mono">{{ child.quantity|num_fmt }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    {# Regular item #}
+                                    <tr class="hover:bg-eve-panel transition-colors">
+                                        <td class="px-2.5 py-1.5 border-b border-eve-border">
+                                            {% if item.icon_url %}
+                                                <img src="{{ item.icon_url }}" alt="" class="w-7 h-7 rounded" loading="lazy">
+                                            {% endif %}
+                                        </td>
+                                        <td class="px-2.5 py-1.5 border-b border-eve-border">
+                                            <div class="flex flex-col">
+                                                <span class="font-medium{% if item.is_blueprint_copy %} text-eve-accent{% endif %}">{{ item.display_name }}{% if item.is_blueprint_copy %} <span class="text-[0.6rem] text-eve-accent">(BPC)</span>{% endif %}</span>
+                                                {% if item.custom_name and item.custom_name != item.type_name %}
+                                                    <span class="text-[0.65rem] text-eve-muted">{{ item.type_name }}</span>
+                                                {% endif %}
+                                            </div>
+                                        </td>
+                                        <td class="px-2.5 py-1.5 border-b border-eve-border text-eve-muted hidden sm:table-cell">{{ item.group }}</td>
+                                        <td class="px-2.5 py-1.5 border-b border-eve-border hidden md:table-cell">
+                                            <span class="text-[0.7rem] px-1.5 py-px rounded bg-eve-panel text-eve-muted whitespace-nowrap">{{ item.category }}</span>
+                                        </td>
+                                        <td class="text-right px-2.5 py-1.5 border-b border-eve-border font-mono">{{ item.quantity|num_fmt }}</td>
+                                    </tr>
+                                {% endif %}
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <p class="text-sm text-eve-muted p-6">No assets{% if filter_query or filter_location or filter_category %} matching your filters{% endif %}.</p>
+        {% endif %}
+    </div>
+
+    <script>
+    function toggleContainer(row, itemId) {
+        var children = document.querySelectorAll('.container-children-' + itemId);
+        var arrow = document.querySelector('.container-arrow-' + itemId);
+        var isOpen = !children[0].classList.contains('hidden');
+        children.forEach(function(el) {
+            el.classList.toggle('hidden', isOpen);
+        });
+        if (arrow) {
+            arrow.style.transform = isOpen ? '' : 'rotate(90deg)';
+        }
+    }
+    </script>
+{% endblock %}

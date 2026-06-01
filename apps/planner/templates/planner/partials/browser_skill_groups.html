@@ -1,0 +1,14 @@
+{% for group in skill_groups %}
+    <div class="tree-node">
+        <div class="flex items-center gap-1.5 px-3 py-1.5 cursor-pointer transition-colors hover:bg-eve-panel select-none text-sm"
+             hx-get="{% url 'planner:browser_skill_items' plan_id group.group_id %}"
+             hx-target="#browser-detail"
+             hx-swap="innerHTML">
+            <span class="material-icons text-base text-eve-muted">folder</span>
+            <span class="truncate flex-1">{{ group.name }}</span>
+            <span class="text-[0.65rem] text-eve-muted font-mono">{{ group.skill_count }}</span>
+        </div>
+    </div>
+{% empty %}
+    <p class="text-xs text-eve-muted px-3 py-4 text-center">No skill groups found</p>
+{% endfor %}

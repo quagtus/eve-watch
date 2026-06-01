@@ -1,0 +1,32 @@
+{% for child in children %}
+    <div class="tree-node">
+        <div class="flex items-center gap-1.5 px-3 py-1.5 cursor-pointer transition-colors hover:bg-eve-panel select-none text-sm"
+             onclick="toggleBrowserNode(this, '{% url 'planner:browser_market_children' plan_id child.pk %}')">
+            <span class="material-icons text-base text-eve-muted tree-chevron transition-transform">chevron_right</span>
+            <span class="truncate flex-1">{{ child.name }}</span>
+            {% if child.child_count %}
+                <span class="text-[0.65rem] text-eve-muted font-mono">{{ child.child_count }}</span>
+            {% endif %}
+        </div>
+        <div class="tree-children hidden pl-3" data-loaded="false"></div>
+    </div>
+{% endfor %}
+
+{% for type in types %}
+    <div class="flex items-center gap-2 px-3 py-1.5 transition-colors hover:bg-eve-panel group">
+        <img src="{{ type.icon_url }}?size=32" alt="" class="w-5 h-5 rounded flex-shrink-0" loading="lazy"
+             onerror="this.style.display='none'">
+        <span class="text-xs font-medium truncate flex-1">{{ type.name }}</span>
+        {% if type.has_required_skills %}
+            <button hx-post="{% url 'planner:add_item' plan_id %}"
+                    hx-vals='{"type_id": "{{ type.type_id }}"}'
+                    hx-target="#plan-content"
+                    hx-include="#character-select"
+                    class="opacity-0 group-hover:opacity-100 transition-opacity inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[0.6rem] font-medium rounded bg-eve-accent text-white hover:opacity-90 cursor-pointer border-none flex-shrink-0"
+                    title="Add required skills">
+                <span class="material-icons" style="font-size:0.7rem">add</span>
+                Skills
+            </button>
+        {% endif %}
+    </div>
+{% endfor %}

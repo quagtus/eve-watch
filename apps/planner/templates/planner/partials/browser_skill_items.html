@@ -1,0 +1,30 @@
+<div class="px-2 py-1.5 border-b border-eve-border bg-eve-panel">
+    <span class="text-xs font-medium text-eve-muted uppercase tracking-wider">{{ group.name }}</span>
+</div>
+{% for skill in skills %}
+    <div class="flex items-center gap-2 px-2 py-1.5 transition-colors hover:bg-eve-panel group">
+        <div class="flex-1 min-w-0">
+            <div class="text-xs font-medium truncate">{{ skill.name }}</div>
+            {% if skill.skill_details %}
+                <div class="text-[0.6rem] text-eve-muted">
+                    x{{ skill.skill_details.training_time_multiplier }}
+                    &middot; {{ skill.skill_details.primary_attribute|capfirst }} / {{ skill.skill_details.secondary_attribute|capfirst }}
+                </div>
+            {% endif %}
+        </div>
+        <div class="flex gap-px flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+            {% for lvl in "12345" %}
+                <button hx-post="{% url 'planner:add_skill' plan_id %}"
+                        hx-vals='{"skill_type_id": "{{ skill.type_id }}", "level": "{{ lvl }}"}'
+                        hx-target="#plan-content"
+                        hx-include="#character-select"
+                        class="w-5 h-5 text-[0.6rem] font-medium rounded bg-eve-panel text-eve-muted hover:bg-eve-accent hover:text-white transition-colors cursor-pointer border-none"
+                        title="Add to level {{ lvl }}">
+                    {{ lvl }}
+                </button>
+            {% endfor %}
+        </div>
+    </div>
+{% empty %}
+    <p class="text-xs text-eve-muted px-3 py-4 text-center">No skills in this group</p>
+{% endfor %}

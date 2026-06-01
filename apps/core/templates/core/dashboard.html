@@ -1,0 +1,322 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - EVE WATCH{% endblock %}
+
+{% block content %}
+    <div class="p-6">
+        {% if characters %}
+
+            {# ── Header ── #}
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h2 class="text-lg font-semibold tracking-tight">Characters</h2>
+                    <p class="text-xs text-eve-muted mt-0.5 font-mono">{{ characters|length }}
+                        pilot{{ characters|length|pluralize }} registered</p>
+                </div>
+                <button onclick="toggleManageMode()" id="manage-btn"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-[11px] font-semibold rounded-full border border-eve-border text-eve-muted hover:bg-eve-accent-hover hover:text-eve-text transition-all duration-200">
+                    <span class="material-icons text-sm">tune</span>
+                    <span class="font-mono">Manage</span>
+                </button>
+            </div>
+
+            {# ── manage panel ── #}
+            <div id="manage-panel"
+                 class="hidden mb-6 p-4 eve-glass rounded-eve border border-eve-border shadow-eve-sm eve-fade-in">
+                <div class="flex items-center gap-2 mb-3">
+                    <span class="material-icons text-sm text-eve-accent">folder</span>
+                    <span class="text-xs font-semibold text-eve-secondary font-mono">Create Group</span>
+                </div>
+                <form method="post" action="{% url 'core:create_group' %}" class="flex items-center gap-2">
+                    {% csrf_token %}
+                    <input type="text" name="name" placeholder="Group name..."
+                           class="flex-1 px-3 py-2 text-[13px] bg-eve-bg border border-eve-border rounded-eve-sm focus:outline-none focus:border-eve-accent focus:ring-1 focus:ring-eve-accent-dim transition-all text-eve-text placeholder:text-eve-muted">
+                    <button type="submit"
+                            class="inline-flex items-center gap-1.5 px-4 py-2 text-[11px] font-semibold rounded-eve-sm bg-eve-accent text-white hover:opacity-90 transition-opacity shadow-eve-sm">
+                        <span class="material-icons text-sm">add</span> Create
+                    </button>
+                </form>
+            </div>
+
+            {# ── grouped characters ── #}
+            {% for entry in grouped_characters %}
+                <div class="mb-8">
+                    <div class="flex items-center gap-2.5 mb-4">
+                        <div class="w-6 h-6 rounded-md bg-eve-accent-dim flex items-center justify-center">
+                            <span class="material-icons text-sm text-eve-accent">folder</span>
+                        </div>
+                        <span class="text-sm font-semibold tracking-tight"
+                              id="group-name-{{ entry.group.id }}">{{ entry.group.name }}</span>
+                        <span class="text-[10px] text-eve-muted font-mono bg-eve-badge rounded-full px-2 py-0.5">{{ entry.characters|length }}</span>
+
+                        {# group controls #}
+                        <div class="manage-control hidden ml-auto flex items-center gap-1">
+                            <form method="post" action="{% url 'core:reorder_group' entry.group.id %}" class="inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="direction" value="up">
+                                <button type="submit"
+                                        class="p-1 rounded-md hover:bg-eve-accent-hover text-eve-muted transition-colors"
+                                        title="Move up">
+                                    <span class="material-icons text-sm">arrow_upward</span>
+                                </button>
+                            </form>
+                            <form method="post" action="{% url 'core:reorder_group' entry.group.id %}" class="inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="direction" value="down">
+                                <button type="submit"
+                                        class="p-1 rounded-md hover:bg-eve-accent-hover text-eve-muted transition-colors"
+                                        title="Move down">
+                                    <span class="material-icons text-sm">arrow_downward</span>
+                                </button>
+                            </form>
+                            <div class="w-px h-4 bg-eve-border mx-1"></div>
+                            <form hx-post="{% url 'core:rename_group' entry.group.id %}"
+                                  hx-target="#group-name-{{ entry.group.id }}"
+                                  hx-swap="outerHTML"
+                                  class="inline flex items-center gap-1">
+                                {% csrf_token %}
+                                <input type="text" name="name" value="{{ entry.group.name }}"
+                                       class="w-28 px-2 py-1 text-[11px] bg-eve-bg border border-eve-border rounded-md text-eve-text focus:outline-none focus:border-eve-accent">
+                                <button type="submit"
+                                        class="p-1 rounded-md hover:bg-eve-accent-hover text-eve-muted transition-colors"
+                                        title="Rename">
+                                    <span class="material-icons text-sm">edit</span>
+                                </button>
+                            </form>
+                            <form method="post" action="{% url 'core:assign_character' entry.group.id %}"
+                                  class="inline flex items-center gap-1 ml-1">
+                                {% csrf_token %}
+                                <select name="character_id"
+                                        class="px-2 py-1 text-[11px] bg-eve-bg border border-eve-border rounded-md text-eve-text">
+                                    <option value="">+ Add pilot...</option>
+                                    {% for c in ungrouped %}
+                                        <option value="{{ c.character_id }}">{{ c.character_name }}</option>
+                                    {% endfor %}
+                                </select>
+                                <button type="submit"
+                                        class="p-1 rounded-md hover:bg-eve-accent-hover text-eve-accent transition-colors"
+                                        title="Add">
+                                    <span class="material-icons text-sm">person_add</span>
+                                </button>
+                            </form>
+                            <div class="w-px h-4 bg-eve-border mx-1"></div>
+                            <form method="post" action="{% url 'core:delete_group' entry.group.id %}" class="inline"
+                                  onsubmit="return confirm('Delete group \'{{ entry.group.name }}\'?')">
+                                {% csrf_token %}
+                                <button type="submit"
+                                        class="p-1 rounded-md hover:bg-eve-negative-dim text-eve-negative transition-colors"
+                                        title="Delete group">
+                                    <span class="material-icons text-sm">delete_outline</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(340px,1fr))] gap-4">
+                        {% for char in entry.characters %}
+                            <div class="relative">
+                                {% include "core/_character_card.html" %}
+                                <div class="manage-control hidden absolute top-2.5 right-2.5 flex items-center gap-0.5 z-10">
+                                    <form method="post" action="{% url 'core:reorder_character' entry.group.id %}"
+                                          class="inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="character_id" value="{{ char.character_id }}">
+                                        <input type="hidden" name="direction" value="up">
+                                        <button type="submit"
+                                                class="p-1 rounded-md bg-black/40 backdrop-blur-sm hover:bg-black/60 text-white/80 transition-colors"
+                                                title="Move up">
+                                            <span class="material-icons text-sm">arrow_upward</span>
+                                        </button>
+                                    </form>
+                                    <form method="post" action="{% url 'core:reorder_character' entry.group.id %}"
+                                          class="inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="character_id" value="{{ char.character_id }}">
+                                        <input type="hidden" name="direction" value="down">
+                                        <button type="submit"
+                                                class="p-1 rounded-md bg-black/40 backdrop-blur-sm hover:bg-black/60 text-white/80 transition-colors"
+                                                title="Move down">
+                                            <span class="material-icons text-sm">arrow_downward</span>
+                                        </button>
+                                    </form>
+                                    <form method="post" action="{% url 'core:unassign_character' entry.group.id %}"
+                                          class="inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="character_id" value="{{ char.character_id }}">
+                                        <button type="submit"
+                                                class="p-1 rounded-md bg-black/40 backdrop-blur-sm hover:bg-red-500/60 text-white/80 transition-colors"
+                                                title="Remove">
+                                            <span class="material-icons text-sm">close</span>
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endfor %}
+
+            {# ── ungrouped characters ── #}
+            {% if ungrouped %}
+                <div class="mb-8">
+                    {% if has_groups %}
+                        <div class="flex items-center gap-2.5 mb-4">
+                            <div class="w-6 h-6 rounded-md bg-eve-panel flex items-center justify-center">
+                                <span class="material-icons text-sm text-eve-muted">people</span>
+                            </div>
+                            <span class="text-sm font-semibold tracking-tight">Ungrouped</span>
+                            <span class="text-[10px] text-eve-muted font-mono bg-eve-badge rounded-full px-2 py-0.5">{{ ungrouped|length }}</span>
+                        </div>
+                    {% endif %}
+                    <div class="grid grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(340px,1fr))] gap-4">
+                        {% for char in ungrouped %}
+                            <div class="relative">
+                                {% include "core/_character_card.html" %}
+                                {% if has_groups %}
+                                    <div class="manage-control hidden absolute top-2.5 right-2.5 z-10">
+                                        <form method="post" class="inline" id="assign-form-{{ char.character_id }}">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="character_id" value="{{ char.character_id }}">
+                                            <select name="group_target"
+                                                    onchange="assignToGroup(this, '{{ char.character_id }}')"
+                                                    class="px-2 py-1 text-[11px] bg-black/60 backdrop-blur-sm border border-white/20 rounded-md text-white">
+                                                <option value="">Move to group...</option>
+                                                {% for entry in grouped_characters %}
+                                                    <option value="{% url 'core:assign_character' entry.group.id %}">{{ entry.group.name }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </form>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+
+            {# ── fallback flat list ── #}
+            {% if not has_groups and not ungrouped %}
+                <div class="grid grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(340px,1fr))] gap-4">
+                    {% for char in characters %}
+                        {% include "core/_character_card.html" %}
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+        {% else %}
+            {# ── empty state ── #}
+            <div class="flex flex-col items-center justify-center text-center py-24 px-6 gap-4">
+                <div class="w-16 h-16 rounded-2xl bg-eve-accent-dim flex items-center justify-center mb-2">
+                    <span class="material-icons text-3xl text-eve-accent">visibility</span>
+                </div>
+                <h2 class="text-xl font-semibold text-eve-text tracking-tight">Welcome to EVE WATCH</h2>
+                <p class="text-[13px] text-eve-muted max-w-[340px] leading-relaxed">Add a character to get started.</p>
+                {% if user.is_authenticated %}
+                    <a href="{% url 'characters:sso_add_character' %}"
+                       class="inline-flex items-center gap-2 px-6 py-2.5 mt-2 bg-eve-accent text-white rounded-full text-[13px] font-semibold no-underline hover:opacity-90 transition-opacity shadow-eve-sm">
+                        <span class="material-icons text-lg">person_add</span> Add Character
+                    </a>
+                {% else %}
+                    <a href="{% url 'characters:sso_login' %}"
+                       class="inline-flex items-center gap-2 px-6 py-2.5 mt-2 bg-eve-accent text-white rounded-full text-[13px] font-semibold no-underline hover:opacity-90 transition-opacity shadow-eve-sm">
+                        <span class="material-icons text-lg">login</span> Login with EVE Online
+                    </a>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block right_sidebar %}
+    <aside class="w-[260px] min-w-[260px] eve-glass-nav border-l border-eve-border p-4 overflow-y-auto hidden lg:block">
+        <div class="mb-6">
+            <h3 class="text-[10px] font-semibold uppercase tracking-widest text-eve-muted mb-3 font-mono">Quick
+                Info</h3>
+            {% if characters %}
+                <div class="flex items-center gap-2 py-1.5 text-[13px]">
+                    <span class="material-icons text-base text-eve-muted">people</span>
+                    <span class="font-mono text-xs">{{ characters|length }} pilot{{ characters|length|pluralize }}</span>
+                </div>
+                {% for char in characters %}
+                    <a href="{% url 'characters:character_detail' char.character_id %}"
+                       class="flex items-center gap-2.5 py-1.5 px-1.5 rounded-eve-sm no-underline text-eve-text transition-all duration-200 hover:bg-eve-accent-hover">
+                        <img src="{{ char.portrait_url_32 }}" alt="" class="w-6 h-6 rounded-lg ring-1 ring-eve-border">
+                        <div>
+                            <div class="text-[11px] font-medium">{{ char.character_name }}</div>
+                            {% if char.corporation_name %}
+                                <div class="text-[10px] text-eve-muted flex items-center gap-1 font-mono">
+                                    {% if char.corporation_logo_url %}<img src="{{ char.corporation_logo_url }}" alt=""
+                                                                           class="w-3 h-3 rounded">{% endif %}
+                                    {{ char.corporation_name }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </a>
+                {% endfor %}
+            {% endif %}
+        </div>
+        {% if characters %}
+            <div class="mb-6">
+                <h3 class="text-[10px] font-semibold uppercase tracking-widest text-eve-muted mb-3 font-mono">
+                    Summary</h3>
+                <div hx-get="{% url 'core:dashboard_summary' %}" hx-trigger="load" hx-swap="innerHTML">
+                    <div class="flex items-center gap-2">
+                        <span class="material-icons eve-spin text-sm text-eve-muted">sync</span>
+                        <span class="text-[11px] text-eve-muted font-mono">Calculating...</span>
+                    </div>
+                </div>
+            </div>
+            <div class="mb-6">
+                <h3 class="text-[10px] font-semibold uppercase tracking-widest text-eve-muted mb-3 font-mono">
+                    Alerts</h3>
+                <div hx-get="{% url 'characters:dashboard_alerts' %}" hx-trigger="load" hx-swap="innerHTML">
+                    <div class="flex items-center gap-2">
+                        <span class="material-icons eve-spin text-sm text-eve-muted">sync</span>
+                        <span class="text-[11px] text-eve-muted">Checking...</span>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+        <div class="mb-6">
+            <h3 class="text-[10px] font-semibold uppercase tracking-widest text-eve-muted mb-3 font-mono">
+                Notifications</h3>
+            <p class="text-[11px] text-eve-muted">No notifications</p>
+        </div>
+    </aside>
+{% endblock %}
+
+{% block extra_js %}
+    <script>
+        var manageMode = false;
+
+        function toggleManageMode() {
+            manageMode = !manageMode;
+            var btn = document.getElementById('manage-btn');
+            var panel = document.getElementById('manage-panel');
+            var controls = document.querySelectorAll('.manage-control');
+
+            if (manageMode) {
+                btn.classList.add('bg-eve-accent', 'text-white', 'border-eve-accent');
+                btn.classList.remove('text-eve-muted');
+                if (panel) panel.classList.remove('hidden');
+                controls.forEach(function (el) {
+                    el.classList.remove('hidden');
+                });
+            } else {
+                btn.classList.remove('bg-eve-accent', 'text-white', 'border-eve-accent');
+                btn.classList.add('text-eve-muted');
+                if (panel) panel.classList.add('hidden');
+                controls.forEach(function (el) {
+                    el.classList.add('hidden');
+                });
+            }
+        }
+
+        function assignToGroup(select, charId) {
+            var url = select.value;
+            if (!url) return;
+            var form = document.getElementById('assign-form-' + charId);
+            form.action = url;
+            form.submit();
+        }
+    </script>
+{% endblock %}

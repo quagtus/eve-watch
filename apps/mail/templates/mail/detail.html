@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}{{ mail.subject|default:"Mail" }} — EVE WATCH{% endblock %}
+
+{% block content %}
+<div class="p-6 max-w-[900px]">
+    <div class="flex items-center gap-2 mb-5">
+        <a href="{% url 'mail:inbox' character.character_id %}"
+           class="inline-flex items-center gap-1 text-xs text-eve-muted hover:text-eve-accent transition-colors no-underline">
+            <span class="material-icons text-sm">arrow_back</span>
+            Back to inbox
+        </a>
+    </div>
+
+    <div class="bg-eve-surface rounded-xl border border-eve-border shadow-sm overflow-hidden">
+        <!-- Header -->
+        <div class="px-5 py-4 border-b border-eve-border">
+            <h2 class="text-lg font-medium mb-3">{{ mail.subject|default:"(no subject)" }}</h2>
+            <div class="flex items-center justify-between flex-wrap gap-3">
+                <div class="flex items-center gap-3">
+                    <img src="{{ mail.from_portrait }}" alt="{{ mail.from_name }}"
+                         class="w-10 h-10 rounded-full ring-1 ring-eve-border"
+                         onerror="this.style.display='none'">
+                    <div>
+                        <div class="text-sm font-medium">{{ mail.from_name }}</div>
+                        <div class="text-xs text-eve-muted">{{ mail.timestamp }}</div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <a href="{% url 'mail:compose' character.character_id %}?subject=Re: {{ mail.subject|urlencode }}&body=%0A%0A--- Original from {{ mail.from_name|urlencode }} ---%0A{{ mail.body|urlencode }}"
+                       class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-eve-panel text-eve-muted hover:text-eve-accent hover:bg-eve-accent-dim transition-colors no-underline"
+                       title="Reply">
+                        <span class="material-icons text-sm">reply</span>
+                        <span class="hidden sm:inline">Reply</span>
+                    </a>
+                    <form method="post" action="{% url 'mail:delete' character.character_id mail_id %}"
+                          onsubmit="return confirm('Delete this mail?')">
+                        {% csrf_token %}
+                        <button type="submit"
+                                class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-eve-panel text-eve-muted hover:text-eve-negative hover:bg-eve-negative-dim transition-colors cursor-pointer border-none"
+                                title="Delete">
+                            <span class="material-icons text-sm">delete</span>
+                            <span class="hidden sm:inline">Delete</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            {% if mail.resolved_recipients %}
+                <div class="mt-3 flex items-center gap-1.5 flex-wrap">
+                    <span class="text-[10px] font-semibold uppercase tracking-wider text-eve-muted">To:</span>
+                    {% for r in mail.resolved_recipients %}
+                        <span class="inline-flex items-center px-2 py-0.5 text-xs rounded-full bg-eve-panel text-eve-secondary">
+                            {{ r.name }}
+                        </span>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Body -->
+        <div class="px-5 py-4 text-sm leading-relaxed mail-body">
+            {{ mail.body|safe }}
+        </div>
+    </div>
+</div>
+
+<style>
+    .mail-body a { color: var(--eve-accent); text-decoration: underline; }
+    .mail-body br { display: block; margin: 0.25em 0; }
+    .mail-body font { color: inherit !important; }
+</style>
+{% endblock %}

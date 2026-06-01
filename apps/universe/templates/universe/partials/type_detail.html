@@ -1,0 +1,134 @@
+{% load eve_formats %}
+<!-- Header -->
+<div class="flex items-start gap-4 mb-5">
+    <img src="{{ eve_type.icon_url }}?size=64" alt="" class="w-16 h-16 rounded-lg flex-shrink-0"
+         onerror="this.style.display='none'">
+    <div>
+        <h2 class="text-xl font-medium mb-1.5">{{ eve_type.name }}</h2>
+        <div class="flex flex-wrap gap-1.5">
+            <span class="inline-flex px-2.5 py-0.5 text-xs font-medium rounded-full bg-eve-panel text-eve-muted">{{ eve_type.group.name }}</span>
+            <span class="inline-flex px-2.5 py-0.5 text-xs font-medium rounded-full bg-eve-panel text-eve-muted">{{ eve_type.category.name }}</span>
+            {% if eve_type.meta_group %}
+                <span class="inline-flex px-2.5 py-0.5 text-xs font-medium rounded-full bg-eve-accent-dim text-eve-accent">{{ eve_type.meta_group.name }}</span>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Breadcrumb -->
+{% if breadcrumb %}
+    <div class="flex items-center flex-wrap gap-1 text-xs text-eve-muted mb-4">
+        {% for mg in breadcrumb %}
+            {% if not forloop.last %}
+                <span>{{ mg.name }}</span>
+                <span class="material-icons text-sm">chevron_right</span>
+            {% else %}
+                <span class="text-eve-text font-medium">{{ mg.name }}</span>
+            {% endif %}
+        {% endfor %}
+    </div>
+{% endif %}
+
+<!-- Description -->
+{% if eve_type.description %}
+    <div class="bg-eve-surface rounded-xl border border-eve-border shadow-sm p-4 mb-4">
+        <h3 class="text-xs font-medium uppercase tracking-wider text-eve-muted mb-2">Description</h3>
+        <div class="text-sm leading-relaxed text-eve-text/80">{{ eve_type.description|safe }}</div>
+    </div>
+{% endif %}
+
+<!-- Skill details -->
+{% if skill_details %}
+    <div class="bg-eve-surface rounded-xl border border-eve-border shadow-sm p-4 mb-4">
+        <h3 class="text-xs font-medium uppercase tracking-wider text-eve-muted mb-2">Skill Info</h3>
+        <table class="w-full text-sm">
+            <tr class="border-b border-eve-border">
+                <td class="py-2 text-eve-muted">Training Multiplier</td>
+                <td class="py-2 text-right font-medium font-mono">x{{ skill_details.training_time_multiplier }}</td>
+            </tr>
+            <tr class="border-b border-eve-border">
+                <td class="py-2 text-eve-muted">Primary Attribute</td>
+                <td class="py-2 text-right font-medium capitalize">{{ skill_details.primary_attribute }}</td>
+            </tr>
+            <tr class="border-b border-eve-border">
+                <td class="py-2 text-eve-muted">Secondary Attribute</td>
+                <td class="py-2 text-right font-medium capitalize">{{ skill_details.secondary_attribute }}</td>
+            </tr>
+            {% if skill_details.can_not_be_trained_on_trial %}
+                <tr>
+                    <td class="py-2 text-eve-muted">Trial Restriction</td>
+                    <td class="py-2 text-right font-medium text-eve-warning">Cannot be trained on Alpha clone</td>
+                </tr>
+            {% endif %}
+        </table>
+    </div>
+{% endif %}
+
+<!-- Physical properties -->
+{% if eve_type.volume or eve_type.mass or eve_type.capacity %}
+    <div class="bg-eve-surface rounded-xl border border-eve-border shadow-sm p-4 mb-4">
+        <h3 class="text-xs font-medium uppercase tracking-wider text-eve-muted mb-2">Properties</h3>
+        <table class="w-full text-sm">
+            {% if eve_type.volume %}
+                <tr class="border-b border-eve-border">
+                    <td class="py-2 text-eve-muted">Volume</td>
+                    <td class="py-2 text-right font-mono">{{ eve_type.volume|floatformat:2 }} m&sup3;</td>
+                </tr>
+            {% endif %}
+            {% if eve_type.packaged_volume %}
+                <tr class="border-b border-eve-border">
+                    <td class="py-2 text-eve-muted">Packaged Volume</td>
+                    <td class="py-2 text-right font-mono">{{ eve_type.packaged_volume|floatformat:2 }} m&sup3;</td>
+                </tr>
+            {% endif %}
+            {% if eve_type.mass %}
+                <tr class="border-b border-eve-border">
+                    <td class="py-2 text-eve-muted">Mass</td>
+                    <td class="py-2 text-right font-mono">{{ eve_type.mass|floatformat:1 }} kg</td>
+                </tr>
+            {% endif %}
+            {% if eve_type.capacity %}
+                <tr class="border-b border-eve-border">
+                    <td class="py-2 text-eve-muted">Capacity</td>
+                    <td class="py-2 text-right font-mono">{{ eve_type.capacity|floatformat:2 }} m&sup3;</td>
+                </tr>
+            {% endif %}
+            {% if eve_type.base_price %}
+                <tr>
+                    <td class="py-2 text-eve-muted">Base Price</td>
+                    <td class="py-2 text-right font-mono">{{ eve_type.base_price|isk }}</td>
+                </tr>
+            {% endif %}
+        </table>
+    </div>
+{% endif %}
+
+<!-- Skill Requirements -->
+{% if skill_tree %}
+    <div class="bg-eve-surface rounded-xl border border-eve-border shadow-sm p-4 mb-4">
+        <h3 class="text-xs font-medium uppercase tracking-wider text-eve-muted mb-2">Required Skills</h3>
+        {% include "universe/partials/skill_requirements.html" with nodes=skill_tree %}
+    </div>
+{% endif %}
+
+<!-- Dogma Attributes -->
+{% if dogma_attrs %}
+    <div class="bg-eve-surface rounded-xl border border-eve-border shadow-sm p-4 mb-4">
+        <h3 class="text-xs font-medium uppercase tracking-wider text-eve-muted mb-2">Attributes</h3>
+        <table class="w-full text-sm">
+            {% for da in dogma_attrs %}
+                <tr class="border-b border-eve-border last:border-0">
+                    <td class="py-2 text-eve-muted" title="{{ da.attribute.description }}">
+                        {{ da.attribute.display_name|default:da.attribute.name }}
+                    </td>
+                    <td class="py-2 text-right font-mono">
+                        {{ da.value|floatformat:2 }}
+                        {% if da.attribute.unit %}
+                            <span class="text-eve-muted text-xs">{{ da.attribute.unit.display_name|default:da.attribute.unit.name }}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </table>
+    </div>
+{% endif %}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load eve_formats %}
+{% block title %}{{ character.character_name }} Fittings - EVE WATCH{% endblock %}
+
+{% block content %}
+    <div class="p-6 max-w-[1000px]">
+        <div class="flex items-center gap-4 mb-5">
+            <img src="{{ character.portrait_url }}" alt="" class="w-14 h-14 rounded-full shadow-sm flex-shrink-0">
+            <div class="flex-1">
+                <h2 class="text-xl font-medium leading-tight">{{ character.character_name }}</h2>
+                <p class="text-sm text-eve-muted mt-0.5">Fittings{% if fittings %} ({{ fittings|length }}){% endif %}</p>
+            </div>
+            <a href="{% url 'characters:character_fitting_import' character.character_id %}"
+               class="inline-flex items-center gap-1 px-3.5 py-1.5 border-none rounded-lg bg-eve-accent text-white font-[inherit] text-xs font-medium cursor-pointer no-underline transition-opacity hover:opacity-90">
+                <span class="material-icons text-lg">add</span> Create New
+            </a>
+        </div>
+
+        {% include "_partials/token_expired_warning.html" %}
+
+        <!-- Search -->
+        <form method="get"
+              class="flex items-center gap-2 flex-wrap p-2.5 mb-4 bg-eve-surface rounded-xl border border-eve-border shadow-sm">
+            <div class="flex items-center gap-1.5 flex-1 min-w-[160px]">
+                <span class="material-icons text-lg text-eve-muted">search</span>
+                <input type="text" name="q" value="{{ filter_query }}" placeholder="Search fittings or ships..."
+                       class="flex-1 border-none outline-none font-[inherit] text-sm bg-transparent text-eve-text placeholder:text-eve-muted">
+            </div>
+            <button type="submit"
+                    class="inline-flex items-center gap-1 px-3.5 py-1.5 border-none rounded-lg bg-eve-accent text-white font-[inherit] text-xs font-medium cursor-pointer transition-opacity hover:opacity-90">
+                <span class="material-icons text-lg">filter_list</span>
+                Apply
+            </button>
+            {% if filter_query %}
+                <a href="{% url 'characters:character_fittings' character.character_id %}"
+                   class="text-xs text-eve-muted no-underline hover:text-eve-negative">Clear</a>
+            {% endif %}
+        </form>
+
+        <!-- Fittings grid -->
+        {% if fittings %}
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {% for fit in fittings %}
+                    <a href="{% url 'characters:character_fitting_detail' character.character_id fit.fitting_id %}"
+                       class="flex items-center gap-3 p-3 bg-eve-surface rounded-xl border border-eve-border shadow-sm no-underline hover:bg-eve-panel transition-colors group">
+                        {% if fit.ship_icon_url %}
+                            <img src="{{ fit.ship_icon_url }}" alt="" class="w-12 h-12 rounded-lg flex-shrink-0" loading="lazy">
+                        {% endif %}
+                        <div class="flex-1 min-w-0">
+                            <div class="text-sm font-medium truncate group-hover:text-eve-accent transition-colors">{{ fit.name }}</div>
+                            <div class="text-xs text-eve-muted truncate">{{ fit.ship_name }}</div>
+                            <div class="flex items-center gap-2 mt-0.5">
+                                <span class="text-[0.65rem] text-eve-muted">{{ fit.items_count }} modules</span>
+                                {% if fit.total_price %}
+                                    <span class="text-[0.65rem] font-mono text-eve-accent">{{ fit.total_price|isk }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-sm text-eve-muted p-6">No fittings{% if filter_query %} matching your search{% endif %}.</p>
+        {% endif %}
+    </div>
+{% endblock %}

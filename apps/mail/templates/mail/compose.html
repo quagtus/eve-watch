@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% block title %}Compose Mail — EVE WATCH{% endblock %}
+
+{% block content %}
+<div class="p-6 max-w-[700px]">
+    <div class="flex items-center gap-2 mb-5">
+        <a href="{% url 'mail:inbox' character.character_id %}"
+           class="inline-flex items-center gap-1 text-xs text-eve-muted hover:text-eve-accent transition-colors no-underline">
+            <span class="material-icons text-sm">arrow_back</span>
+            Back to inbox
+        </a>
+    </div>
+
+    <div class="bg-eve-surface rounded-xl border border-eve-border shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-eve-border">
+            <div class="flex items-center gap-3">
+                <img src="{{ character.portrait_url }}" alt="{{ character.character_name }}"
+                     class="w-8 h-8 rounded-full ring-1 ring-eve-border">
+                <div>
+                    <h2 class="text-lg font-medium">Compose</h2>
+                    <span class="text-xs text-eve-muted">Sending as {{ character.character_name }}</span>
+                </div>
+            </div>
+        </div>
+
+        <form method="post" action="{% url 'mail:compose' character.character_id %}" class="p-5 flex flex-col gap-4">
+            {% csrf_token %}
+
+            <!-- Recipients -->
+            <div>
+                <label class="text-xs font-medium uppercase tracking-wider text-eve-muted mb-1.5 block">To</label>
+                <div class="relative">
+                    <div id="recipient-chips" class="flex flex-wrap gap-1.5 p-2 rounded-lg bg-eve-panel border border-eve-border min-h-[40px] items-center cursor-text"
+                         onclick="document.getElementById('recipient-input').focus()">
+                        {% for rid, rname in recipients %}
+                            <span class="recipient-chip inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-eve-accent-dim text-eve-accent text-xs font-medium" data-id="{{ rid }}">
+                                {{ rname }}
+                                <button type="button" onclick="removeRecipient(this.parentElement)"
+                                        class="w-3.5 h-3.5 flex items-center justify-center rounded-full hover:bg-eve-accent/20 cursor-pointer border-none bg-transparent text-eve-accent">
+                                    <span class="material-icons" style="font-size:12px">close</span>
+                                </button>
+                                <input type="hidden" name="recipient_ids" value="{{ rid }}">
+                                <input type="hidden" name="recipient_names" value="{{ rname }}">
+                            </span>
+                        {% endfor %}
+                        <input type="text" id="recipient-input"
+                               class="flex-1 min-w-[120px] bg-transparent border-none outline-none text-sm text-eve-text placeholder-eve-muted"
+                               placeholder="Type character name..."
+                               autocomplete="off"
+                               oninput="onRecipientInput(this)">
+                    </div>
+
+                    <!-- Autocomplete dropdown -->
+                    <div id="recipient-dropdown"
+                         class="hidden absolute left-0 right-0 top-full mt-1 bg-eve-surface border border-eve-border rounded-lg shadow-eve-lg z-50 max-h-[200px] overflow-y-auto">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Subject -->
+            <div>
+                <label for="mail-subject" class="text-xs font-medium uppercase tracking-wider text-eve-muted mb-1.5 block">Subject</label>
+                <input type="text" id="mail-subject" name="subject" value="{{ subject }}" maxlength="1000"
+                       class="w-full px-3 py-2 rounded-lg bg-eve-panel border border-eve-border text-sm text-eve-text placeholder-eve-muted outline-none focus:border-eve-accent transition-colors"
+                       placeholder="Mail subject">
+            </div>
+
+            <!-- Body -->
+            <div>
+                <label for="mail-body" class="text-xs font-medium uppercase tracking-wider text-eve-muted mb-1.5 block">Message</label>
+                <textarea id="mail-body" name="body" rows="12" maxlength="10000"
+                          class="w-full px-3 py-2 rounded-lg bg-eve-panel border border-eve-border text-sm text-eve-text placeholder-eve-muted outline-none focus:border-eve-accent transition-colors resize-y font-sans"
+                          placeholder="Write your message...">{{ body }}</textarea>
+            </div>
+
+            <!-- Actions -->
+            <div class="flex items-center justify-between pt-2">
+                <span id="char-count" class="text-[10px] text-eve-muted font-mono"></span>
+                <button type="submit"
+                        class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg bg-eve-accent text-white hover:opacity-90 transition-opacity cursor-pointer border-none">
+                    <span class="material-icons text-base">send</span>
+                    Send Mail
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    var searchTimeout = null;
+    var characterId = {{ character.character_id }};
+
+    function onRecipientInput(input) {
+        clearTimeout(searchTimeout);
+        var query = input.value.trim();
+
+        if (query.length < 3) {
+            document.getElementById('recipient-dropdown').classList.add('hidden');
+            return;
+        }
+
+        searchTimeout = setTimeout(function () {
+            fetch('/characters/' + characterId + '/mail/search-recipients/?q=' + encodeURIComponent(query), {
+                headers: {'X-Requested-With': 'XMLHttpRequest'}
+            })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                var dropdown = document.getElementById('recipient-dropdown');
+                if (!data.results || data.results.length === 0) {
+                    dropdown.innerHTML = '<div class="px-3 py-2 text-xs text-eve-muted">No characters found</div>';
+                    dropdown.classList.remove('hidden');
+                    return;
+                }
+
+                var existingIds = new Set();
+                document.querySelectorAll('.recipient-chip').forEach(function (chip) {
+                    existingIds.add(chip.dataset.id);
+                });
+
+                var html = '';
+                data.results.forEach(function (r) {
+                    if (existingIds.has(String(r.id))) return;
+                    html += '<button type="button" onclick="addRecipient(' + r.id + ', \'' + r.name.replace(/'/g, "\\'") + '\')" '
+                        + 'class="flex items-center gap-2.5 w-full px-3 py-2 text-left hover:bg-eve-accent-hover transition-colors cursor-pointer border-none bg-transparent">'
+                        + '<img src="' + r.portrait + '" alt="" class="w-6 h-6 rounded-full ring-1 ring-eve-border">'
+                        + '<span class="text-sm text-eve-text">' + r.name + '</span>'
+                        + '</button>';
+                });
+
+                if (!html) {
+                    html = '<div class="px-3 py-2 text-xs text-eve-muted">Already added</div>';
+                }
+
+                dropdown.innerHTML = html;
+                dropdown.classList.remove('hidden');
+            })
+            .catch(function () {
+                document.getElementById('recipient-dropdown').classList.add('hidden');
+            });
+        }, 300);
+    }
+
+    function addRecipient(id, name) {
+        var chips = document.getElementById('recipient-chips');
+        var input = document.getElementById('recipient-input');
+
+        var chip = document.createElement('span');
+        chip.className = 'recipient-chip inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-eve-accent-dim text-eve-accent text-xs font-medium';
+        chip.dataset.id = id;
+        chip.innerHTML = name
+            + '<button type="button" onclick="removeRecipient(this.parentElement)" '
+            + 'class="w-3.5 h-3.5 flex items-center justify-center rounded-full hover:bg-eve-accent/20 cursor-pointer border-none bg-transparent text-eve-accent">'
+            + '<span class="material-icons" style="font-size:12px">close</span></button>'
+            + '<input type="hidden" name="recipient_ids" value="' + id + '">'
+            + '<input type="hidden" name="recipient_names" value="' + name + '">';
+
+        chips.insertBefore(chip, input);
+        input.value = '';
+        document.getElementById('recipient-dropdown').classList.add('hidden');
+        input.focus();
+    }
+
+    function removeRecipient(chip) {
+        chip.remove();
+    }
+
+    /* Close dropdown on outside click */
+    document.addEventListener('click', function (e) {
+        var dropdown = document.getElementById('recipient-dropdown');
+        var container = document.getElementById('recipient-chips');
+        if (!container.contains(e.target) && !dropdown.contains(e.target)) {
+            dropdown.classList.add('hidden');
+        }
+    });
+
+    /* Character count */
+    var bodyEl = document.getElementById('mail-body');
+    var countEl = document.getElementById('char-count');
+    function updateCharCount() {
+        countEl.textContent = bodyEl.value.length + ' / 10,000';
+    }
+    bodyEl.addEventListener('input', updateCharCount);
+    updateCharCount();
+</script>
+{% endblock %}

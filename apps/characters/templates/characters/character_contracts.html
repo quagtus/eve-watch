@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% load eve_formats %}
+{% block title %}{{ character.character_name }} Contracts - EVE WATCH{% endblock %}
+
+{% block content %}
+    <div class="p-6 max-w-[1000px]">
+        <div class="flex items-center gap-4 mb-5">
+            <img src="{{ character.portrait_url }}" alt="" class="w-14 h-14 rounded-full shadow-sm flex-shrink-0">
+            <div>
+                <h2 class="text-xl font-medium leading-tight">{{ character.character_name }}</h2>
+                <p class="text-sm text-eve-muted mt-0.5">Contracts</p>
+            </div>
+        </div>
+
+        {% include "_partials/token_expired_warning.html" %}
+
+        <!-- Filters -->
+        <form method="get"
+              class="flex items-center gap-2 flex-wrap p-2.5 mb-4 bg-eve-surface rounded-xl border border-eve-border shadow-sm">
+            <select name="status"
+                    class="px-2.5 py-1.5 border border-eve-border rounded-lg bg-eve-surface font-[inherit] text-xs text-eve-text cursor-pointer">
+                <option value="">All Statuses</option>
+                {% for s in statuses %}
+                    <option value="{{ s }}" {% if filter_status == s %}selected{% endif %}>{{ s }}</option>
+                {% endfor %}
+            </select>
+            <select name="type"
+                    class="px-2.5 py-1.5 border border-eve-border rounded-lg bg-eve-surface font-[inherit] text-xs text-eve-text cursor-pointer">
+                <option value="">All Types</option>
+                {% for t in types %}
+                    <option value="{{ t }}" {% if filter_type == t %}selected{% endif %}>{{ t }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit"
+                    class="inline-flex items-center gap-1 px-3.5 py-1.5 border-none rounded-lg bg-eve-accent text-white font-[inherit] text-xs font-medium cursor-pointer transition-opacity hover:opacity-90">
+                <span class="material-icons text-lg">filter_list</span>
+                Apply
+            </button>
+            {% if filter_status or filter_type %}
+                <a href="{% url 'characters:character_contracts_view' character.character_id %}"
+                   class="text-xs text-eve-muted no-underline hover:text-eve-negative">Clear</a>
+            {% endif %}
+        </form>
+
+        <!-- Contracts list -->
+        {% if contracts %}
+            <div class="bg-eve-surface rounded-xl border border-eve-border shadow-sm overflow-hidden">
+                <table class="w-full border-collapse text-xs">
+                    <thead>
+                    <tr>
+                        <th class="text-left px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border">
+                            Status
+                        </th>
+                        <th class="text-left px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border">
+                            Type
+                        </th>
+                        <th class="text-left px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border">
+                            Issued
+                        </th>
+                        <th class="text-left px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border">
+                            Expires
+                        </th>
+                        <th class="text-right px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border">
+                            Price
+                        </th>
+                        <th class="text-right px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border">
+                            Reward
+                        </th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for c in contracts %}
+                        <tr class="hover:bg-eve-panel transition-colors cursor-pointer"
+                            onclick="window.location='{% url 'characters:character_contract_detail' character.character_id c.contract_id %}'">
+                            <td class="px-2.5 py-2 border-b border-eve-border">
+            <span class="text-[0.65rem] font-medium uppercase tracking-wider px-2 py-0.5 rounded-full
+              {% if c.status == 'outstanding' %}bg-eve-accent-dim text-eve-accent
+              {% elif c.status == 'finished' %}bg-eve-positive-dim text-eve-positive
+              {% elif c.status == 'in_progress' %}bg-eve-warning-dim text-eve-warning
+              {% elif c.status == 'deleted' or c.status == 'failed' or c.status == 'rejected' %}bg-eve-negative-dim text-eve-negative
+              {% else %}bg-eve-panel text-eve-muted{% endif %}">{{ c.status|default:"—" }}</span>
+                            </td>
+                            <td class="px-2.5 py-2 border-b border-eve-border">
+                                <span class="text-[0.7rem] px-1.5 py-px rounded bg-eve-panel text-eve-muted whitespace-nowrap">{{ c.type|default:"—" }}</span>
+                            </td>
+                            <td class="px-2.5 py-2 border-b border-eve-border text-eve-muted whitespace-nowrap">{{ c.date_issued|truncatechars:16 }}</td>
+                            <td class="px-2.5 py-2 border-b border-eve-border text-eve-muted whitespace-nowrap">{{ c.date_expired|default:"—"|truncatechars:16 }}</td>
+                            <td class="text-right px-2.5 py-2 border-b border-eve-border font-mono">
+                                {% if c.price %}{{ c.price|num_fmt }}{% else %}—{% endif %}</td>
+                            <td class="text-right px-2.5 py-2 border-b border-eve-border font-mono">
+                                {% if c.reward %}{{ c.reward|num_fmt }}{% else %}—{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="text-sm text-eve-muted p-6">No contracts{% if filter_status or filter_type %} matching your
+                filters{% endif %}.</p>
+        {% endif %}
+    </div>
+{% endblock %}

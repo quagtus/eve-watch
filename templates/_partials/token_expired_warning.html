@@ -1,0 +1,6 @@
+{% if not token_valid %}
+    <div class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-sm bg-eve-warning-dim text-eve-warning mb-4">
+        <span class="material-icons text-xl">warning</span>
+        <span>ESI token expired. <a href="{% url 'characters:sso_login' %}" class="font-medium underline">Re-authenticate</a> to refresh data.</span>
+    </div>
+{% endif %}

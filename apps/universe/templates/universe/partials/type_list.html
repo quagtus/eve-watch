@@ -1,0 +1,21 @@
+<div class="mb-4">
+    <h3 class="text-lg font-medium mb-1">{{ group.name }}</h3>
+    {% if group.description %}
+        <p class="text-sm text-eve-muted mb-3">{{ group.description }}</p>
+    {% endif %}
+
+    <div class="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-2">
+        {% for type in types %}
+            <div class="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-eve-surface border border-eve-border cursor-pointer transition-all hover:shadow-md hover:-translate-y-0.5"
+                 hx-get="{% url 'universe:type_detail' type.type_id %}"
+                 hx-target="#detail-panel"
+                 hx-swap="innerHTML">
+                <img src="{{ type.icon_url }}?size=64" alt="" class="w-12 h-12 rounded" loading="lazy"
+                     onerror="this.style.display='none'">
+                <span class="text-xs font-medium text-center leading-tight">{{ type.name }}</span>
+            </div>
+        {% empty %}
+            <p class="text-sm text-eve-muted col-span-full p-4">No items in this group.</p>
+        {% endfor %}
+    </div>
+</div>

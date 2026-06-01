@@ -1,0 +1,35 @@
+<div class="h-px bg-eve-border my-2.5 mx-2"></div>
+<div class="text-[10px] font-semibold uppercase tracking-widest text-eve-muted px-3 py-1 font-mono">
+    Pilots
+</div>
+{% for entry in nav_grouped_characters %}
+    <div class="mt-1.5 mb-1">
+        <div class="flex items-center gap-1.5 px-3 py-1">
+            <span class="material-icons text-sm text-eve-accent">folder</span>
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-eve-muted font-mono">{{ entry.group.name }}</span>
+        </div>
+        {% for char in entry.characters %}
+            {% include "_nav_char_item.html" %}
+        {% endfor %}
+    </div>
+{% endfor %}
+{% if nav_ungrouped %}
+    {% if nav_has_groups %}
+        <div class="mt-1.5 mb-1">
+            <div class="flex items-center gap-1.5 px-3 py-1">
+                <span class="material-icons text-sm text-eve-muted">people</span>
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-eve-muted font-mono">Ungrouped</span>
+            </div>
+    {% endif %}
+    {% for char in nav_ungrouped %}
+        {% include "_nav_char_item.html" %}
+    {% endfor %}
+    {% if nav_has_groups %}
+        </div>
+    {% endif %}
+{% endif %}
+<a href="{% url 'characters:sso_add_character' %}"
+   class="flex items-center gap-2.5 px-3 py-2 rounded-eve-sm text-[13px] font-medium text-eve-muted no-underline transition-all duration-200 hover:bg-eve-accent-hover hover:text-eve-text mt-0.5">
+    <span class="material-icons text-lg">person_add</span>
+    <span class="text-xs">Add Character</span>
+</a>

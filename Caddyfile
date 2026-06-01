@@ -1,0 +1,16 @@
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode gzip zstd
+
+	# Caddy automatically sets X-Forwarded-For/Proto/Host on the upstream request
+	# and ignores any client-supplied versions of those headers.
+	reverse_proxy web:8000
+
+	log {
+		output stdout
+		format console
+	}
+}

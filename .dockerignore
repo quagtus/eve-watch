@@ -1,0 +1,32 @@
+# Version control
+.git
+.gitignore
+
+# Local env / secrets
+.env
+.env.local
+
+# Editor & OS
+.vscode
+.idea
+.DS_Store
+*.swp
+
+# Python
+__pycache__
+*.py[cod]
+.venv
+venv
+.pytest_cache
+.coverage
+htmlcov
+
+# Local SQLite
+db.sqlite3
+
+# Local Docker overrides
+docker-compose.override.yml
+
+# AI helper artifacts (never ship)
+.claude
+CLAUDE.md

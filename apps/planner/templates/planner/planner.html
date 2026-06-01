@@ -1,0 +1,593 @@
+{% extends "base.html" %}
+{% load roman_tags %}
+{% block title %}Skill Planner - EVE WATCH{% endblock %}
+
+{% block content %}
+    <div class="flex flex-col lg:flex-row h-[calc(100vh-56px)]">
+        <!-- Main content -->
+        <div class="flex-1 overflow-y-auto p-4 md:p-6 min-w-0">
+            <!-- Header -->
+            <div class="flex flex-col gap-3 mb-5">
+                <div class="flex items-center gap-3">
+                    <span class="material-icons text-2xl md:text-3xl text-eve-accent">assignment</span>
+                    <div class="flex items-center gap-2 min-w-0 flex-1">
+                        <span id="plan-name" class="text-lg font-medium truncate">{{ plan.name }}</span>
+                        <button onclick="renamePlan()"
+                                class="material-icons text-base text-eve-muted hover:text-eve-text cursor-pointer bg-transparent border-none flex-shrink-0"
+                                title="Rename">edit
+                        </button>
+                    </div>
+                    <!-- Mobile browser toggle -->
+                    <button onclick="toggleMobileBrowser()"
+                            class="lg:hidden inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-eve-surface border border-eve-border text-xs font-medium cursor-pointer text-eve-text"
+                            id="mobile-browser-btn"
+                            title="Browse skills">
+                        <span class="material-icons text-base">menu_book</span>
+                    </button>
+                </div>
+
+                {% if plans|length > 1 %}
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        {% for p in plans %}
+                            <a href="/planner/?plan_id={{ p.id }}"
+                               class="text-xs px-2 py-0.5 rounded-full no-underline transition-colors
+                                   {% if p.id == plan.id %}bg-eve-accent text-white{% else %}bg-eve-panel text-eve-muted hover:text-eve-text{% endif %}">
+                                {{ p.name }}
+                            </a>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <!-- Controls row -->
+                <div class="flex items-center gap-2 flex-wrap">
+                    <select id="character-select"
+                            name="character_id"
+                            hx-get="{% url 'planner:entries' plan.id %}"
+                            hx-target="#plan-content"
+                            hx-include="this"
+                            class="flex-1 min-w-[140px] max-w-[220px] px-3 py-2 text-sm rounded-lg bg-eve-surface border border-eve-border text-eve-text cursor-pointer focus:outline-none focus:border-eve-accent">
+                        <option value="">No character</option>
+                        {% for char in characters %}
+                            <option value="{{ char.character_id }}"
+                                    {% if selected_character_id == char.character_id %}selected{% endif %}>
+                                {{ char.character_name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+
+                    <div class="flex items-center gap-1">
+                        <button onclick="document.getElementById('import-modal').classList.remove('hidden')"
+                                class="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg bg-eve-surface border border-eve-border text-xs font-medium cursor-pointer transition-colors hover:bg-eve-panel text-eve-text"
+                                title="Import Skills">
+                            <span class="material-icons text-base">download</span>
+                            <span class="hidden sm:inline">Import</span>
+                        </button>
+                        <button onclick="document.getElementById('export-modal').classList.remove('hidden')"
+                                class="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg bg-eve-surface border border-eve-border text-xs font-medium cursor-pointer transition-colors hover:bg-eve-panel text-eve-text"
+                                title="Export Skills">
+                            <span class="material-icons text-base">upload</span>
+                            <span class="hidden sm:inline">Export</span>
+                        </button>
+                        {% if active_character %}
+                            <button onclick="sendSkillPlanAsMail()"
+                                    class="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg bg-eve-surface border border-eve-border text-xs font-medium cursor-pointer transition-colors hover:bg-eve-panel text-eve-text"
+                                    title="Send as EVE Mail">
+                                <span class="material-icons text-base">send</span>
+                                <span class="hidden sm:inline">Send</span>
+                            </button>
+                        {% endif %}
+                        <button hx-post="{% url 'planner:new' %}" hx-swap="none"
+                                class="inline-flex items-center px-2.5 py-2 rounded-lg bg-eve-surface border border-eve-border text-xs font-medium cursor-pointer transition-colors hover:bg-eve-panel text-eve-text"
+                                title="New Plan">
+                            <span class="material-icons text-base">add</span>
+                        </button>
+                        {% if plans|length > 1 %}
+                            <button hx-post="{% url 'planner:delete' plan.id %}" hx-swap="none"
+                                    hx-confirm="Delete this plan?"
+                                    class="inline-flex items-center px-2.5 py-2 rounded-lg text-xs font-medium cursor-pointer transition-colors hover:bg-eve-negative/10 bg-transparent border border-eve-border text-eve-negative"
+                                    title="Delete Plan">
+                                <span class="material-icons text-base">delete</span>
+                            </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bound characters -->
+            <div class="mb-4">
+                <div class="flex items-center gap-2 mb-2">
+                    <span class="material-icons text-base text-eve-muted">group</span>
+                    <span class="text-xs font-medium uppercase tracking-wider text-eve-muted">Bound Characters</span>
+                </div>
+                <div id="bound-characters">
+                    {% include "planner/partials/bound_characters.html" %}
+                </div>
+            </div>
+
+            <!-- Plan content -->
+            <div id="plan-content">
+                {% include "planner/partials/plan_entries.html" %}
+            </div>
+        </div>
+
+        <!-- Right sidebar: skill/item browser (hidden on mobile, toggled via button) -->
+        <aside id="browser-sidebar"
+               class="hidden lg:flex w-full lg:w-[320px] lg:min-w-[320px] bg-eve-surface border-t lg:border-t-0 lg:border-l border-eve-border flex-col overflow-hidden
+                      fixed lg:static inset-0 top-12 z-40">
+            <!-- Mobile close bar -->
+            <div class="flex items-center justify-between px-3 py-2 border-b border-eve-border bg-eve-panel lg:hidden">
+                <span class="text-xs font-medium uppercase tracking-wider text-eve-muted">Skill & Item Browser</span>
+                <button onclick="toggleMobileBrowser()"
+                        class="material-icons text-xl text-eve-muted hover:text-eve-text cursor-pointer bg-transparent border-none">
+                    close
+                </button>
+            </div>
+
+            <!-- Browser search -->
+            <div class="flex items-center gap-2 px-3 py-2.5 border-b border-eve-border bg-eve-panel">
+                <span class="material-icons text-lg text-eve-muted">search</span>
+                <input type="text" id="browser-search"
+                       placeholder="Search browser..."
+                       hx-get="{% url 'planner:search' plan.id %}"
+                       hx-trigger="keyup changed delay:300ms"
+                       hx-target="#browser-detail"
+                       name="q"
+                       autocomplete="off"
+                       class="flex-1 border-none outline-none text-sm font-[inherit] bg-transparent text-eve-text placeholder:text-eve-muted">
+            </div>
+
+            <!-- Tabs -->
+            <div class="flex border-b border-eve-border">
+                <button class="browser-tab active flex-1 flex items-center justify-center gap-1 px-3 py-2 border-none bg-transparent font-[inherit] text-xs font-medium text-eve-muted cursor-pointer border-b-2 border-transparent transition-colors"
+                        data-tab="skills" onclick="switchBrowserTab('skills')">
+                    <span class="material-icons text-base">school</span> Skills
+                </button>
+                <button class="browser-tab flex-1 flex items-center justify-center gap-1 px-3 py-2 border-none bg-transparent font-[inherit] text-xs font-medium text-eve-muted cursor-pointer border-b-2 border-transparent transition-colors"
+                        data-tab="market" onclick="switchBrowserTab('market')">
+                    <span class="material-icons text-base">storefront</span> Items
+                </button>
+            </div>
+
+            <!-- Browser tree -->
+            <div id="browser-tab-skills" class="browser-tab-content overflow-y-auto flex-1"
+                 hx-get="{% url 'planner:browser_skill_groups' plan.id %}"
+                 hx-trigger="load"
+                 hx-swap="innerHTML">
+            </div>
+            <div id="browser-tab-market" class="browser-tab-content overflow-y-auto flex-1 hidden"
+                 hx-get="{% url 'planner:browser_market_groups' plan.id %}"
+                 hx-trigger="revealed"
+                 hx-swap="innerHTML">
+            </div>
+
+            <!-- Browser detail panel -->
+            <div id="browser-detail" class="border-t border-eve-border overflow-y-auto max-h-[50%] empty:hidden"></div>
+        </aside>
+    </div>
+
+    <!-- Import modal -->
+    <div id="import-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60"
+         onclick="if(event.target===this) this.classList.add('hidden')">
+        <div class="bg-eve-bg border border-eve-border rounded-2xl shadow-2xl w-full max-w-lg m-4">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-eve-border">
+                <div>
+                    <h3 class="text-sm font-medium">Import Skills</h3>
+                    <p class="text-xs text-eve-muted mt-0.5">Paste one skill per line. Format: <code
+                            class="text-eve-accent">Skill Name V</code> or <code class="text-eve-accent">Skill Name
+                        5</code></p>
+                </div>
+                <button onclick="document.getElementById('import-modal').classList.add('hidden')"
+                        class="material-icons text-xl text-eve-muted hover:text-eve-text cursor-pointer bg-transparent border-none">
+                    close
+                </button>
+            </div>
+            <div class="p-5">
+                <form hx-post="{% url 'planner:import_validate' plan.id %}"
+                      hx-target="#import-results"
+                      hx-swap="innerHTML">
+                    {% csrf_token %}
+                    <textarea name="import_text" id="import-textarea" rows="8"
+                              placeholder="Navigation V&#10;Spaceship Command IV&#10;Shield Management III&#10;Caldari Battleship 4"
+                              class="w-full px-3 py-2.5 text-sm rounded-lg bg-eve-surface border border-eve-border text-eve-text placeholder:text-eve-muted focus:outline-none focus:border-eve-accent font-mono resize-y"></textarea>
+                    <button type="submit"
+                            class="mt-3 w-full py-2 rounded-lg bg-eve-panel border border-eve-border text-sm font-medium cursor-pointer transition-colors hover:bg-eve-border text-eve-text">
+                        Validate
+                    </button>
+                </form>
+                <div id="import-results" class="mt-4">
+                    <p class="text-sm text-eve-muted py-4 text-center">Paste a skill list above and click Validate.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Export modal -->
+    <div id="export-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60"
+         onclick="if(event.target===this) this.classList.add('hidden')">
+        <div class="bg-eve-bg border border-eve-border rounded-2xl shadow-2xl w-full max-w-lg m-4">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-eve-border">
+                <div>
+                    <h3 class="text-sm font-medium">Export Skills</h3>
+                    <p class="text-xs text-eve-muted mt-0.5">Copy skill list for in-game import.</p>
+                </div>
+                <button onclick="document.getElementById('export-modal').classList.add('hidden')"
+                        class="material-icons text-xl text-eve-muted hover:text-eve-text cursor-pointer bg-transparent border-none">
+                    close
+                </button>
+            </div>
+            <div class="p-5">
+                <textarea name="export_text" id="export-textarea" rows="8"
+                          class="w-full px-3 py-2.5 text-sm rounded-lg bg-eve-surface border border-eve-border text-eve-text placeholder:text-eve-muted focus:outline-none focus:border-eve-accent font-mono resize-y"
+                >{% for entry in entries %}{{ entry.skill.name }} {{ entry.target_level|roman }}
+{% endfor %}</textarea>
+                <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('export-textarea').value).then(function(){this.textContent='Copied!'}.bind(this))"
+                        class="mt-3 w-full py-2 rounded-lg bg-eve-panel border border-eve-border text-sm font-medium cursor-pointer transition-colors hover:bg-eve-border text-eve-text">
+                    Copy to clipboard
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Prerequisite confirmation modal -->
+    <div id="prereq-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60"
+         onclick="if(event.target===this) cancelPrereqReorder()">
+        <div class="bg-eve-bg border border-eve-border rounded-2xl shadow-2xl w-full max-w-md m-4">
+            <div class="flex items-center gap-3 px-5 py-4 border-b border-eve-border">
+                <span class="material-icons text-xl text-eve-warning">swap_vert</span>
+                <div>
+                    <h3 class="text-sm font-medium">Prerequisites Out of Order</h3>
+                    <p class="text-xs text-eve-muted mt-0.5">These skills need prerequisites trained first.</p>
+                </div>
+            </div>
+            <div class="px-5 py-4">
+                <ul id="prereq-violation-list" class="flex flex-col gap-0.5 mb-4"></ul>
+                <p class="text-xs text-eve-muted mb-4">Click <strong>Fix &amp; Apply</strong> to automatically move the required prerequisites before the skills that need them.</p>
+                <div class="flex gap-2">
+                    <button onclick="confirmPrereqReorder()"
+                            class="flex-1 py-2 rounded-lg bg-eve-accent text-white text-sm font-medium cursor-pointer border-none hover:opacity-90 transition-opacity">
+                        Fix &amp; Apply
+                    </button>
+                    <button onclick="cancelPrereqReorder()"
+                            class="flex-1 py-2 rounded-lg bg-eve-panel border border-eve-border text-sm font-medium cursor-pointer text-eve-text hover:bg-eve-border transition-colors">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ── Mobile browser toggle ───────────────────────
+        function toggleMobileBrowser() {
+            var sidebar = document.getElementById('browser-sidebar');
+            var isVisible = sidebar.classList.contains('mobile-open');
+            if (isVisible) {
+                sidebar.classList.remove('mobile-open');
+                sidebar.classList.add('hidden');
+                sidebar.classList.remove('flex');
+            } else {
+                sidebar.classList.add('mobile-open', 'flex');
+                sidebar.classList.remove('hidden');
+            }
+        }
+
+        // Rename plan inline
+        function renamePlan() {
+            var el = document.getElementById('plan-name');
+            var current = el.textContent.trim();
+            var input = document.createElement('input');
+            input.type = 'text';
+            input.value = current;
+            input.className = 'text-lg font-medium bg-eve-bg border border-eve-accent rounded px-2 py-0.5 outline-none text-eve-text w-full max-w-[16rem]';
+            el.replaceWith(input);
+            input.focus();
+            input.select();
+
+            function save() {
+                var name = input.value.trim() || current;
+                fetch('{% url "planner:rename" plan.id %}', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token }}',
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: 'name=' + encodeURIComponent(name),
+                }).then(function (r) {
+                    return r.text();
+                }).then(function (html) {
+                    var tmp = document.createElement('div');
+                    tmp.innerHTML = html;
+                    var newEl = tmp.firstElementChild;
+                    newEl.id = 'plan-name';
+                    input.replaceWith(newEl);
+                });
+            }
+
+            input.addEventListener('blur', save);
+            input.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    save();
+                }
+                if (e.key === 'Escape') {
+                    input.replaceWith(el);
+                }
+            });
+        }
+
+        // Hide trained skills toggle
+        function toggleHideTrained(hide) {
+            document.querySelectorAll('.plan-entry[data-trained]').forEach(function (el) {
+                el.style.display = hide ? 'none' : '';
+            });
+        }
+
+        // Re-apply hide state + init sortable after HTMX swaps
+        document.body.addEventListener('htmx:afterSwap', function (e) {
+            if (e.detail.target.id === 'plan-content') {
+                var toggle = document.getElementById('hide-trained-toggle');
+                if (toggle && toggle.checked) {
+                    toggleHideTrained(true);
+                }
+                initSortable();
+            }
+        });
+
+        // Select mode for mass delete
+        function toggleSelectMode() {
+            var container = document.getElementById('plan-content');
+            var isActive = container.classList.toggle('select-mode');
+            var btn = document.getElementById('select-mode-btn');
+            var bar = document.getElementById('select-bar');
+
+            if (isActive) {
+                btn.innerHTML = '<span class="material-icons text-base">close</span> Cancel';
+                bar.classList.remove('hidden');
+            } else {
+                btn.innerHTML = '<span class="material-icons text-base">checklist</span> Select';
+                bar.classList.add('hidden');
+                container.querySelectorAll('.entry-checkbox').forEach(function (cb) {
+                    cb.checked = false;
+                });
+                updateSelectCount();
+            }
+        }
+
+        function updateSelectCount() {
+            var checked = document.querySelectorAll('.entry-checkbox:checked').length;
+            var countEl = document.getElementById('select-count');
+            if (countEl) countEl.textContent = checked;
+            var delBtn = document.getElementById('delete-selected-btn');
+            if (delBtn) delBtn.disabled = checked === 0;
+        }
+
+        function deleteSelected() {
+            var form = document.getElementById('delete-selected-form');
+            form.querySelectorAll('input[name="entry_ids"]').forEach(function (el) {
+                el.remove();
+            });
+            document.querySelectorAll('.entry-checkbox:checked').forEach(function (cb) {
+                var input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'entry_ids';
+                input.value = cb.value;
+                form.appendChild(input);
+            });
+            htmx.trigger(form, 'submit');
+        }
+
+        // Browser sidebar tabs
+        function switchBrowserTab(tab) {
+            document.querySelectorAll('.browser-tab').forEach(function (t) {
+                t.classList.remove('active');
+                t.style.color = '';
+                t.style.borderBottomColor = 'transparent';
+            });
+            document.querySelectorAll('.browser-tab-content').forEach(function (c) {
+                c.classList.add('hidden');
+            });
+            var btn = document.querySelector('.browser-tab[data-tab="' + tab + '"]');
+            btn.classList.add('active');
+            btn.style.color = 'var(--eve-accent)';
+            btn.style.borderBottomColor = 'var(--eve-accent)';
+            document.getElementById('browser-tab-' + tab).classList.remove('hidden');
+            document.getElementById('browser-detail').innerHTML = '';
+        }
+
+        // Init active browser tab style
+        (function () {
+            var active = document.querySelector('.browser-tab.active');
+            if (active) {
+                active.style.color = 'var(--eve-accent)';
+                active.style.borderBottomColor = 'var(--eve-accent)';
+            }
+        })();
+
+        // Toggle browser tree node
+        function toggleBrowserNode(label, url) {
+            var node = label.closest('.tree-node');
+            var children = node.querySelector('.tree-children');
+            var chevron = label.querySelector('.tree-chevron');
+            if (!children) return;
+
+            var isExpanded = !children.classList.contains('hidden');
+            if (isExpanded) {
+                children.classList.add('hidden');
+                if (chevron) chevron.style.transform = '';
+            } else {
+                if (children.dataset.loaded === 'false') {
+                    children.dataset.loaded = 'true';
+                    htmx.ajax('GET', url, {target: children, swap: 'innerHTML'});
+                }
+                children.classList.remove('hidden');
+                if (chevron) chevron.style.transform = 'rotate(90deg)';
+            }
+        }
+
+        // ── Drag & drop reorder ─────────────────────────────
+        var _sortableInstance = null;
+        var _pendingReorder = null;
+
+        function _getReorderPayload(el) {
+            var rows = el.querySelectorAll('.plan-entry[data-entry-id]');
+            var entryIds = [];
+            rows.forEach(function (row) { entryIds.push(row.dataset.entryId); });
+            rows.forEach(function (row, i) {
+                var num = row.querySelector('.row-number');
+                if (num) num.textContent = i + 1;
+            });
+            return {
+                entryIds: entryIds,
+                planId: el.closest('[data-plan-id]').dataset.planId,
+                charId: (document.getElementById('character-select') || {}).value || '',
+            };
+        }
+
+        function _applyReorderHtml(html) {
+            document.getElementById('plan-content').innerHTML = html;
+            initSortable();
+            var toggle = document.getElementById('hide-trained-toggle');
+            if (toggle && toggle.checked) toggleHideTrained(true);
+        }
+
+        function _postReorder(planId, entryIds, charId, force) {
+            return fetch('/planner/' + planId + '/reorder/', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({entry_ids: entryIds, character_id: charId, force: !!force}),
+            });
+        }
+
+        function initSortable() {
+            var el = document.getElementById('sortable-entries');
+            if (!el) return;
+
+            if (_sortableInstance) {
+                _sortableInstance.destroy();
+                _sortableInstance = null;
+            }
+
+            _sortableInstance = new Sortable(el, {
+                handle: '.drag-handle',
+                animation: 200,
+                ghostClass: 'sortable-ghost',
+                chosenClass: 'sortable-chosen',
+                dragClass: 'sortable-drag',
+                onEnd: function (evt) {
+                    if (evt.oldIndex === evt.newIndex) return;
+
+                    var payload = _getReorderPayload(el);
+
+                    _postReorder(payload.planId, payload.entryIds, payload.charId, false)
+                        .then(function (resp) {
+                            if (resp.ok) {
+                                return resp.text().then(_applyReorderHtml);
+                            }
+                            if (resp.status === 409) {
+                                return resp.json().then(function (data) {
+                                    _pendingReorder = payload;
+                                    _showPrereqModal(data.violations);
+                                });
+                            }
+                            return resp.text().then(_applyReorderHtml);
+                        });
+                }
+            });
+        }
+
+        function _showPrereqModal(violations) {
+            var list = document.getElementById('prereq-violation-list');
+            list.innerHTML = '';
+            var hideToggle = document.getElementById('hide-trained-toggle');
+            var hideTrained = hideToggle && hideToggle.checked;
+
+            violations.forEach(function (v) {
+                if (hideTrained && v.trained) return;
+
+                var li = document.createElement('li');
+                li.className = 'flex items-center gap-2 py-1';
+                if (v.trained) {
+                    li.innerHTML = '<span class="material-icons text-sm text-eve-positive">check_circle</span>'
+                        + '<span class="text-sm text-eve-muted"><strong>' + v.skill + '</strong> needs <strong>' + v.needs + '</strong> <span class="text-eve-positive">(trained)</span></span>';
+                } else {
+                    li.innerHTML = '<span class="material-icons text-sm text-eve-warning">arrow_forward</span>'
+                        + '<span class="text-sm"><strong>' + v.skill + '</strong> needs <strong>' + v.needs + '</strong> first</span>';
+                }
+                list.appendChild(li);
+            });
+            document.getElementById('prereq-modal').classList.remove('hidden');
+        }
+
+        function confirmPrereqReorder() {
+            if (!_pendingReorder) return;
+            var p = _pendingReorder;
+            _pendingReorder = null;
+            document.getElementById('prereq-modal').classList.add('hidden');
+
+            _postReorder(p.planId, p.entryIds, p.charId, true)
+                .then(function (resp) { return resp.text(); })
+                .then(_applyReorderHtml);
+        }
+
+        function cancelPrereqReorder() {
+            _pendingReorder = null;
+            document.getElementById('prereq-modal').classList.add('hidden');
+            var planId = document.querySelector('[data-plan-id]');
+            if (planId) {
+                var charId = (document.getElementById('character-select') || {}).value || '';
+                htmx.ajax('GET', '/planner/' + planId.dataset.planId + '/entries/?character_id=' + charId,
+                    {target: '#plan-content', swap: 'innerHTML'});
+            }
+        }
+
+        // Send skill plan as EVE mail
+        function sendSkillPlanAsMail() {
+            var entries = document.querySelectorAll('.plan-entry[data-entry-id]');
+            var lines = [];
+            entries.forEach(function (row) {
+                var nameEl = row.querySelector('.skill-name-text');
+                if (nameEl) lines.push(nameEl.textContent.trim());
+            });
+            if (!lines.length) {
+                alert('No skills in plan to send.');
+                return;
+            }
+            var planName = (document.getElementById('plan-name') || {}).textContent || 'Skill Plan';
+            var subject = 'Skill Plan: ' + planName.trim();
+            var body = lines.join('\n');
+            var charId = '{{ active_character.character_id }}';
+            window.location.href = '/characters/' + charId + '/mail/compose/?subject='
+                + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+        }
+
+        // Init on page load
+        initSortable();
+        toggleHideTrained(true);
+    </script>
+
+    <style>
+        .entry-checkbox-cell { display: none; }
+        .select-mode .entry-checkbox-cell { display: flex; }
+
+        .sortable-ghost { opacity: 0.15; }
+        .sortable-chosen {
+            background: var(--eve-panel) !important;
+            border: 1px dashed var(--eve-accent) !important;
+            border-radius: 8px;
+        }
+        .sortable-drag {
+            background: var(--eve-surface) !important;
+            border: 1px solid var(--eve-accent) !important;
+            border-radius: 8px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        }
+
+        /* On large screens, always show sidebar as flex */
+        @media (min-width: 1024px) {
+            #browser-sidebar { display: flex !important; }
+        }
+    </style>
+{% endblock %}

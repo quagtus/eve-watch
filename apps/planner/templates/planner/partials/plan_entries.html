@@ -1,0 +1,206 @@
+{% load roman_tags %}
+<!-- Summary -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 mb-4">
+    <div class="bg-eve-surface rounded-xl border border-eve-border p-2.5 md:p-3 text-center">
+        <div class="text-lg md:text-xl font-bold font-mono">{{ total_count }}</div>
+        <div class="text-[0.65rem] md:text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted mt-0.5">Skills</div>
+    </div>
+    <div class="bg-eve-surface rounded-xl border border-eve-border p-2.5 md:p-3 text-center">
+        <div class="text-lg md:text-xl font-bold font-mono text-eve-positive">{{ trained_count }}</div>
+        <div class="text-[0.65rem] md:text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted mt-0.5">Trained</div>
+    </div>
+    <div class="bg-eve-surface rounded-xl border border-eve-border p-2.5 md:p-3 text-center">
+        <div class="text-lg md:text-xl font-bold font-mono {% if total_count > trained_count %}text-eve-accent{% else %}text-eve-positive{% endif %}">{{ total_time_str }}</div>
+        <div class="text-[0.65rem] md:text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted mt-0.5">Training Time</div>
+    </div>
+    <div class="bg-eve-surface rounded-xl border border-eve-border p-2.5 md:p-3 text-center">
+        <div class="text-lg md:text-xl font-bold font-mono">{{ total_sp_fmt }}</div>
+        <div class="text-[0.65rem] md:text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted mt-0.5">SP Needed</div>
+    </div>
+</div>
+
+{% if has_character and injectors_needed > 0 %}
+    <div class="flex flex-wrap items-center gap-3 px-3 py-2 mb-4 rounded-lg bg-eve-surface border border-eve-border text-xs">
+        <div class="flex items-center gap-1.5">
+            <span class="material-icons text-base text-eve-accent">science</span>
+            <span class="font-medium">{{ injectors_needed }}</span>
+            <span class="text-eve-muted">Skill Injector{{ injectors_needed|pluralize }}</span>
+        </div>
+        <span class="text-eve-border hidden sm:inline">|</span>
+        <div class="flex items-center gap-1 text-eve-muted">
+            <span>{{ sp_per_injector_fmt }} SP/injector</span>
+            <span class="text-[0.6rem]">(at {{ char_total_sp_fmt }} SP)</span>
+        </div>
+    </div>
+{% endif %}
+
+{% if has_character and character %}
+    <div class="flex flex-wrap items-center gap-2 px-3 py-2 mb-4 rounded-lg bg-eve-accent-dim border border-eve-accent/20 text-xs">
+        <img src="{{ character.portrait_url_32 }}" class="w-5 h-5 rounded-full">
+        <span>Training times for <strong>{{ character.character_name }}</strong></span>
+        <span class="text-eve-muted hidden sm:inline">(Int {{ char_attrs.intelligence }} / Mem {{ char_attrs.memory }} / Per {{ char_attrs.perception }} / Wil {{ char_attrs.willpower }} / Cha {{ char_attrs.charisma }})</span>
+    </div>
+{% elif not has_character and total_count > 0 %}
+    <div class="flex items-center gap-2 px-3 py-2 mb-4 rounded-lg bg-eve-panel border border-eve-border text-xs text-eve-muted">
+        <span class="material-icons text-base">info</span>
+        Select a character to see training times.
+    </div>
+{% endif %}
+
+<!-- Entries -->
+{% if entries %}
+    <!-- Hide trained toggle -->
+    {% if trained_count > 0 and has_character %}
+        <div class="flex items-center gap-2 mb-3">
+            <label class="inline-flex items-center gap-2 cursor-pointer text-xs text-eve-muted select-none">
+                <input type="checkbox" id="hide-trained-toggle" onchange="toggleHideTrained(this.checked)"
+                       class="accent-[var(--eve-accent)]" checked>
+                Hide trained skills ({{ trained_count }})
+            </label>
+        </div>
+    {% endif %}
+
+    <div id="entries-list" class="bg-eve-surface rounded-xl border border-eve-border shadow-sm overflow-hidden"
+         data-plan-id="{{ plan.id }}">
+        <!-- Header (hidden on small screens — entries are self-describing) -->
+        <div class="hidden md:flex items-center gap-1 px-2 py-2 border-b-2 border-eve-border text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted">
+            <div class="entry-checkbox-cell items-center w-6 flex-shrink-0">
+                <input type="checkbox" class="accent-[var(--eve-accent)]"
+                       onchange="document.querySelectorAll('.entry-checkbox').forEach(function(cb){cb.checked=this.checked}.bind(this)); updateSelectCount()">
+            </div>
+            <span class="w-6 flex-shrink-0"></span>
+            <span class="w-8 flex-shrink-0 text-center">#</span>
+            <span class="flex-1">Skill</span>
+            <span class="w-[70px] text-center hidden sm:block">Level</span>
+            <span class="w-[80px] text-right hidden sm:block">Time</span>
+            <span class="w-6"></span>
+        </div>
+
+        <div id="sortable-entries">
+        {% for entry in entries %}
+            <div class="plan-entry flex items-center gap-1 px-2 py-2 border-b border-eve-border last:border-0 transition-colors
+    {% if entry.is_trained %}bg-eve-positive/5{% else %}hover:bg-eve-panel{% endif %}"
+                 {% if entry.is_trained %}data-trained="true"{% endif %}
+                 data-entry-id="{{ entry.entry_id }}">
+
+                <!-- Checkbox (hidden until select mode) -->
+                <div class="entry-checkbox-cell items-center w-6 flex-shrink-0">
+                    <input type="checkbox" class="entry-checkbox accent-[var(--eve-accent)]"
+                           value="{{ entry.entry_id }}" onchange="updateSelectCount()">
+                </div>
+
+                <!-- Drag handle -->
+                <span class="drag-handle w-6 flex-shrink-0 flex items-center justify-center cursor-grab active:cursor-grabbing text-eve-muted hover:text-eve-accent transition-colors">
+                    <span class="material-icons text-base">drag_indicator</span>
+                </span>
+
+                <!-- Row number -->
+                <span class="row-number w-8 flex-shrink-0 text-center text-[0.65rem] font-mono text-eve-muted hidden md:block">{{ forloop.counter }}</span>
+
+                <!-- Skill info -->
+                <div class="flex items-center gap-2 flex-1 min-w-0">
+                    <span class="material-icons text-lg flex-shrink-0 {% if entry.is_trained %}text-eve-positive{% else %}text-eve-muted{% endif %}">
+                        {% if entry.is_trained %}check_circle{% else %}radio_button_unchecked{% endif %}
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="skill-name-text text-[13px] font-medium truncate">{{ entry.skill.name }} {{ entry.target_level|roman }}</span>
+                            {% if entry.is_prerequisite %}
+                                <span class="text-[0.6rem] px-1.5 py-px rounded-full bg-eve-panel text-eve-muted flex-shrink-0">prereq</span>
+                            {% endif %}
+                        </div>
+                        <div class="text-[0.65rem] text-eve-muted">
+                            x{{ entry.rank }} &middot; {{ entry.primary_attribute|capfirst }} / {{ entry.secondary_attribute|capfirst }}
+                            {% if entry.sp_needed %} &middot; {{ entry.sp_needed_fmt }} SP{% endif %}
+                            {% if has_character %} &middot; {{ entry.sp_per_hour_fmt }} SP/hr{% endif %}
+                            <!-- Show time inline on mobile -->
+                            {% if entry.time_str %}
+                                <span class="sm:hidden"> &middot; {{ entry.time_str }}</span>
+                            {% endif %}
+                        </div>
+                        {% if has_character and not entry.is_trained and entry.completion_pct > 0 %}
+                            <div class="flex items-center gap-2 mt-1">
+                                <div class="flex-1 h-1 rounded-full bg-eve-border overflow-hidden max-w-[120px]">
+                                    <div class="h-full rounded-full bg-eve-accent"
+                                         style="width: {{ entry.completion_pct }}%"></div>
+                                </div>
+                                <span class="text-[0.6rem] font-mono text-eve-muted">{{ entry.completion_pct }}%</span>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Level pips (hidden on small screens) -->
+                <div class="hidden sm:flex gap-1 w-[70px] justify-center">
+                    {% for pip in entry.pips %}
+                        <div class="w-2.5 h-2.5 rounded-sm {% if pip == 'trained' %}bg-eve-positive{% elif pip == 'planned' %}bg-eve-accent{% else %}bg-eve-border{% endif %}"></div>
+                    {% endfor %}
+                </div>
+
+                <!-- Time (hidden on small screens — shown inline in skill info) -->
+                <div class="hidden sm:block w-[80px] text-right">
+                    {% if entry.is_trained %}
+                        <span class="text-xs text-eve-positive font-medium">Trained</span>
+                    {% elif entry.time_str %}
+                        <span class="text-xs font-mono">{{ entry.time_str }}</span>
+                    {% else %}
+                        <span class="text-xs text-eve-muted">&mdash;</span>
+                    {% endif %}
+                </div>
+
+                <!-- Remove -->
+                <div class="w-6 flex-shrink-0 text-center">
+                    <button hx-post="{% url 'planner:remove_entry' plan.id entry.entry_id %}"
+                            hx-target="#plan-content"
+                            hx-include="#character-select"
+                            class="material-icons text-base text-eve-muted hover:text-eve-negative cursor-pointer bg-transparent border-none p-0 leading-none transition-colors"
+                            title="Remove">close</button>
+                </div>
+            </div>
+        {% endfor %}
+        </div>
+    </div>
+
+    <!-- Action bar -->
+    <div class="flex items-center justify-between mt-3 flex-wrap gap-2">
+        <div class="flex items-center gap-2">
+            <button id="select-mode-btn" onclick="toggleSelectMode()"
+                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors hover:bg-eve-panel bg-eve-surface border border-eve-border text-eve-text">
+                <span class="material-icons text-base">checklist</span>
+                Select
+            </button>
+
+            <!-- Delete selected bar (hidden until select mode) -->
+            <div id="select-bar" class="hidden flex items-center gap-2">
+                <span class="text-xs text-eve-muted"><span id="select-count">0</span> selected</span>
+                <form id="delete-selected-form"
+                      hx-post="{% url 'planner:remove_selected' plan.id %}"
+                      hx-target="#plan-content"
+                      hx-include="#character-select">
+                    {% csrf_token %}
+                    <button type="button" id="delete-selected-btn" onclick="deleteSelected()" disabled
+                            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors hover:bg-eve-negative/10 bg-transparent border border-eve-negative/30 text-eve-negative disabled:opacity-40 disabled:cursor-not-allowed">
+                        <span class="material-icons text-base">delete</span>
+                        <span class="hidden sm:inline">Delete Selected</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <button hx-post="{% url 'planner:clear' plan.id %}"
+                hx-target="#plan-content"
+                hx-include="#character-select"
+                hx-confirm="Clear all skills from this plan?"
+                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium text-eve-negative cursor-pointer transition-colors hover:bg-eve-negative/10 bg-transparent border-none">
+            <span class="material-icons text-base">delete_sweep</span>
+            <span class="hidden sm:inline">Clear Plan</span>
+        </button>
+    </div>
+
+{% else %}
+    <div class="flex flex-col items-center justify-center py-16 text-center">
+        <span class="material-icons text-5xl text-eve-muted/50 mb-3">school</span>
+        <p class="text-eve-muted text-sm mb-1">No skills in this plan</p>
+        <p class="text-eve-muted text-xs">Use the browser to add skills or items to this plan.</p>
+    </div>
+{% endif %}

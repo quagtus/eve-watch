@@ -1,0 +1,4 @@
+-r base.txt
+
+tqdm>=4.66,<5.0
+django-browser-reload>=1.16,<2.0

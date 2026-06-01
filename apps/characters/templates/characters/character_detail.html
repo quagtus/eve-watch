@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+{% load eve_formats %}
+{% block title %}{{ character.character_name }} - EVE WATCH{% endblock %}
+
+{% block content %}
+    <div class="p-6 max-w-[1000px]">
+        <div class="flex items-center gap-4 mb-6">
+            <img src="{{ character.portrait_url }}" alt="{{ character.character_name }}"
+                 class="w-[72px] h-[72px] rounded-full shadow-sm flex-shrink-0">
+            <div class="flex flex-col gap-1">
+                <div class="flex items-center gap-2">
+                    <h2 class="text-2xl font-medium">{{ character.character_name }}</h2>
+                    <a href="{% url 'characters:character_refresh' character.character_id %}"
+                       class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-lg bg-eve-panel text-eve-muted hover:text-eve-accent hover:bg-eve-accent-dim transition-colors"
+                       title="Refresh character data from ESI">
+                        <span class="material-icons text-sm">refresh</span>
+                        <span class="hidden sm:inline">Refresh</span>
+                    </a>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                    {% if character.corporation_name %}
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-medium rounded-full bg-eve-panel text-eve-muted">
+          {% if character.corporation_logo_url %}
+              <img src="{{ character.corporation_logo_url }}" alt="" class="w-4 h-4 rounded-sm">{% endif %}
+                            {{ character.corporation_name }}
+        </span>
+                    {% endif %}
+                    {% if character.alliance_name %}
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-medium rounded-full bg-eve-positive-dim text-eve-positive">
+          {% if character.alliance_logo_url %}
+              <img src="{{ character.alliance_logo_url }}" alt="" class="w-4 h-4 rounded-sm">{% endif %}
+                            {{ character.alliance_name }}
+        </span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        {% include "_partials/token_expired_warning.html" %}
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <!-- Skills -->
+            <div class="bg-eve-surface rounded-xl border border-eve-border shadow-sm p-4">
+                <h3 class="text-xs font-medium uppercase tracking-wider text-eve-muted mb-3">
+                    <span class="material-icons text-lg align-middle mr-1">school</span> Skills
+                </h3>
+                {% if skills_data %}
+                    <div class="flex gap-6 flex-wrap">
+                        <div class="flex flex-col"><span
+                                class="text-lg font-medium font-mono">{{ skills_data.skills_count }}</span><span
+                                class="text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted">Skills</span>
+                        </div>
+                        <div class="flex flex-col"><span
+                                class="text-lg font-medium font-mono">{{ skills_data.total_sp|sp }}</span><span
+                                class="text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted">Total SP</span>
+                        </div>
+                        {% if skills_data.unallocated_sp %}
+                            <div class="flex flex-col"><span
+                                    class="text-lg font-medium font-mono">{{ skills_data.unallocated_sp|sp }}</span><span
+                                    class="text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted">Unallocated SP</span>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% else %}<p class="text-sm text-eve-muted py-2">Unable to load skills data</p>{% endif %}
+
+                <h4 class="text-xs font-medium uppercase tracking-wider text-eve-muted mt-4 pt-3 border-t border-eve-border mb-2">
+                    Skill Queue</h4>
+                {% include "characters/_partials/active_booster.html" %}
+                {% if skill_queue %}
+                    <div class="flex flex-col gap-0.5">
+                        {% for entry in skill_queue %}
+                            <div class="flex items-center gap-2.5 px-1.5 py-2 rounded-lg transition-colors hover:bg-eve-panel {% if entry.is_active %}bg-eve-accent-dim{% endif %}">
+                                <div class="flex-shrink-0 w-6 text-center">
+                                    <span class="material-icons text-xl {% if entry.is_active %}text-eve-accent{% else %}text-eve-muted{% endif %}">{% if entry.is_active %}
+                                        play_circle{% else %}schedule{% endif %}</span>
+                                </div>
+                                <div class="flex flex-col min-w-0">
+                                    <span class="text-sm font-medium truncate">{{ entry.skill_name }} <span
+                                            class="text-eve-accent">{{ entry.finished_level }}</span></span>
+                                    <span class="text-xs text-eve-muted">{% if entry.is_active %}Training
+                                        &mdash; {% endif %}{{ entry.time_remaining }} remaining <span
+                                            class="ml-1 opacity-70">finishes {{ entry.finish_date|date:"M d, H:i" }}</span></span>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}<p class="text-sm text-eve-muted py-2">No skills in queue</p>{% endif %}
+            </div>
+
+            <!-- Clone & Implants -->
+            <div class="bg-eve-surface rounded-xl border border-eve-border shadow-sm p-4">
+                <h3 class="text-xs font-medium uppercase tracking-wider text-eve-muted mb-3">
+                    <span class="material-icons text-lg align-middle mr-1">psychology</span> Clone &amp; Implants
+                </h3>
+                {% if has_implant_scope and not has_learning_implants %}
+                    <div class="flex items-center gap-2 px-3 py-2 rounded-lg bg-eve-warning-dim text-eve-warning text-sm mb-3">
+                        <span class="material-icons text-lg">warning</span>
+                        <span>No learning implants detected.</span>
+                    </div>
+                {% elif not has_implant_scope and token_valid %}
+                    <div class="flex items-center gap-2 px-3 py-2 rounded-lg bg-eve-panel text-eve-muted text-sm mb-3">
+                        <span class="material-icons text-lg">info</span>
+                        <span>Re-authenticate to check implants.</span>
+                    </div>
+                {% endif %}
+                {% if clone_info %}
+                    <div class="flex gap-6 mb-3">
+                        <div class="flex flex-col"><span
+                                class="text-lg font-medium font-mono">{{ clone_info.jump_clones|length }}</span><span
+                                class="text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted">Jump Clones</span>
+                        </div>
+                    </div>
+                {% endif %}
+                {% if implant_types %}
+                    <h4 class="text-xs font-medium uppercase tracking-wider text-eve-muted mt-4 pt-3 border-t border-eve-border mb-2">
+                        Active Implants</h4>
+                    <div class="flex flex-col gap-0.5">
+                        {% for imp in implant_types %}
+                            <div class="flex items-center gap-2.5 p-1.5 rounded-lg transition-colors hover:bg-eve-panel {% if imp.is_learning %}bg-eve-accent-dim{% endif %}">
+                                {% if imp.icon_url %}
+                                    <img src="{{ imp.icon_url }}?size=32" alt="" class="w-7 h-7 rounded flex-shrink-0"
+                                         onerror="this.style.display='none'">{% else %}
+                                    <span class="material-icons text-2xl text-eve-muted">memory</span>{% endif %}
+                                <div class="flex flex-col min-w-0">
+                                    <span class="text-sm font-medium truncate">{{ imp.name }}</span>
+                                    {% if imp.is_learning %}
+                                        <span class="text-[0.65rem] font-medium uppercase tracking-wider text-eve-accent">Attribute Enhancer</span>{% endif %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% elif token_valid %}<p class="text-sm text-eve-muted py-2">No implants plugged in</p>{% endif %}
+            </div>
+
+            <!-- Wallet -->
+            <div class="bg-eve-surface rounded-xl border border-eve-border shadow-sm p-4">
+                <h3 class="text-xs font-medium uppercase tracking-wider text-eve-muted mb-3">
+                    <span class="material-icons text-lg align-middle mr-1">account_balance_wallet</span> Wallet
+                </h3>
+                {% if wallet_balance is not None %}
+                    <div class="text-xl font-medium font-mono mb-1">{{ wallet_balance|isk }}</div>{% endif %}
+                {% if wallet_journal %}
+                    <h4 class="text-xs font-medium uppercase tracking-wider text-eve-muted mt-4 pt-3 border-t border-eve-border mb-2">
+                        Recent Transactions</h4>
+                    <div class="flex flex-col gap-px">
+                        {% for entry in wallet_journal %}
+                            <div class="flex items-center justify-between gap-3 px-1.5 py-[7px] rounded-lg transition-colors hover:bg-eve-panel">
+                                <div class="flex flex-col min-w-0 flex-1">
+                                    <span class="text-xs font-medium truncate">{{ entry.ref_type|default:"Unknown" }}</span>
+                                    {% if entry.description %}
+                                        <span class="text-[0.7rem] text-eve-muted truncate">{{ entry.description|truncatechars:60 }}</span>{% endif %}
+                                </div>
+                                <div class="text-xs font-mono font-medium whitespace-nowrap flex-shrink-0 {% if entry.amount >= 0 %}text-eve-positive{% else %}text-eve-negative{% endif %}">
+                                    {% if entry.amount >= 0 %}+{% endif %}{{ entry.amount|isk }}</div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}<p class="text-sm text-eve-muted py-2">No recent transactions</p>{% endif %}
+            </div>
+
+            <!-- Contracts -->
+            <div class="bg-eve-surface rounded-xl border border-eve-border shadow-sm p-4">
+                <h3 class="text-xs font-medium uppercase tracking-wider text-eve-muted mb-3">
+                    <span class="material-icons text-lg align-middle mr-1">description</span> Contracts
+                </h3>
+                {% if contracts %}
+                    <div class="flex flex-col gap-0.5">
+                        {% for contract in contracts %}
+                            <div class="flex items-center gap-2.5 px-1.5 py-[7px] rounded-lg transition-colors hover:bg-eve-panel">
+                                <span class="text-[0.65rem] font-medium uppercase tracking-wider px-2 py-0.5 rounded-full flex-shrink-0 {% if contract.status == 'outstanding' %}bg-eve-accent-dim text-eve-accent{% elif contract.status == 'finished' %}bg-eve-positive-dim text-eve-positive{% elif contract.status == 'in_progress' %}bg-eve-warning-dim text-eve-warning{% elif contract.status == 'deleted' or contract.status == 'failed' or contract.status == 'rejected' %}bg-eve-negative-dim text-eve-negative{% else %}bg-eve-panel text-eve-muted{% endif %}">{{ contract.status|default:"unknown" }}</span>
+                                <div class="flex flex-col min-w-0 flex-1">
+                                    <span class="text-xs font-medium truncate">{{ contract.type|default:"Unknown" }}</span>
+                                    <span class="text-[0.7rem] text-eve-muted">{{ contract.date_issued|truncatechars:10 }}</span>
+                                </div>
+                                <div class="text-xs font-mono font-medium whitespace-nowrap flex-shrink-0">
+                                    {% if contract.price %}{{ contract.price|isk }}{% endif %}</div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}<p class="text-sm text-eve-muted py-2">No contracts</p>{% endif %}
+            </div>
+
+            <!-- Skill Plans -->
+            {% if skill_plans %}
+                <div class="bg-eve-surface rounded-xl border border-eve-border shadow-sm p-4 lg:col-span-2">
+                    <h3 class="text-xs font-medium uppercase tracking-wider text-eve-muted mb-3">
+                        <span class="material-icons text-lg align-middle mr-1">assignment</span> Skill Plans
+                    </h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {% for sp in skill_plans %}
+                            <a href="/planner/?plan_id={{ sp.plan.id }}"
+                               class="flex items-center gap-3 p-3 rounded-lg bg-eve-panel border border-eve-border hover:border-eve-accent transition-colors no-underline text-eve-text group">
+                                <div class="relative w-12 h-12 flex-shrink-0">
+                                    <svg class="w-12 h-12 -rotate-90" viewBox="0 0 36 36">
+                                        <circle cx="18" cy="18" r="15.5" fill="none" stroke="var(--eve-border)" stroke-width="3"/>
+                                        <circle cx="18" cy="18" r="15.5" fill="none"
+                                                stroke="{% if sp.pct == 100 %}var(--eve-positive){% else %}var(--eve-accent){% endif %}"
+                                                stroke-width="3"
+                                                stroke-dasharray="{{ sp.dash }} {{ sp.gap }}"
+                                                stroke-linecap="round"/>
+                                    </svg>
+                                    <span class="absolute inset-0 flex items-center justify-center text-[0.6rem] font-bold font-mono">{{ sp.pct }}%</span>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <div class="text-sm font-medium truncate group-hover:text-eve-accent transition-colors">{{ sp.plan.name }}</div>
+                                    <div class="text-[0.7rem] text-eve-muted">{{ sp.trained }}/{{ sp.total }} skills trained</div>
+                                </div>
+                                <span class="material-icons text-lg text-eve-muted group-hover:text-eve-accent transition-colors">chevron_right</span>
+                            </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}
+
+{% block right_sidebar %}
+    <aside class="w-[260px] min-w-[260px] bg-eve-surface border-l border-eve-border p-4 overflow-y-auto hidden lg:block">
+        <div class="mb-6">
+            <div class="flex items-center gap-2 py-1">
+                <img src="{{ character.portrait_url_32 }}" alt="" class="w-7 h-7 rounded-full">
+                <div>
+                    <div class="text-sm font-medium">{{ character.character_name }}</div>
+                    {% if character.corporation_name %}
+                        <div class="text-xs text-eve-muted flex items-center gap-1">
+                            {% if character.corporation_logo_url %}
+                                <img src="{{ character.corporation_logo_url }}" alt=""
+                                     class="w-3.5 h-3.5 rounded-sm">{% endif %}
+                            {{ character.corporation_name }}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% if has_implant_scope and not has_learning_implants %}
+            <div class="mb-4">
+                <div class="flex items-start gap-2 p-2.5 rounded-lg bg-eve-warning-dim text-eve-warning text-xs">
+                    <span class="material-icons text-base flex-shrink-0 mt-0.5">warning</span><span>No learning implants</span>
+                </div>
+            </div>
+        {% endif %}
+        <div class="mb-6">
+            <h3 class="text-xs font-medium uppercase tracking-wider text-eve-muted mb-3">Quick Info</h3>
+            {% if skills_data %}
+                <div class="flex items-center gap-2 py-1.5 text-sm"><span class="material-icons text-lg text-eve-muted">school</span><span>{{ skills_data.skills_count }} skills</span>
+                </div>
+                <div class="flex items-center gap-2 py-1.5 text-sm"><span class="material-icons text-lg text-eve-muted">stars</span><span>{{ skills_data.total_sp|sp }} SP</span>
+                </div>
+            {% endif %}
+            {% if wallet_balance is not None %}
+                <div class="flex items-center gap-2 py-1.5 text-sm"><span class="material-icons text-lg text-eve-muted">account_balance_wallet</span><span>{{ wallet_balance|isk }}</span>
+                </div>
+            {% endif %}
+            {% if implant_types %}
+                <div class="flex items-center gap-2 py-1.5 text-sm"><span class="material-icons text-lg text-eve-muted">memory</span><span>{{ implant_types|length }} implant{{ implant_types|length|pluralize }}</span>
+                </div>
+            {% endif %}
+        </div>
+        {% if skill_queue %}
+            <div class="mb-6">
+                <h3 class="text-xs font-medium uppercase tracking-wider text-eve-muted mb-3">Training</h3>
+                {% for entry in skill_queue|slice:":3" %}
+                    <div class="flex flex-col gap-0.5 py-1.5">
+                        <span class="text-xs font-medium">{{ entry.skill_name }} {{ entry.finished_level }}</span>
+                        <span class="text-[0.7rem] text-eve-muted">{{ entry.time_remaining }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </aside>
+{% endblock %}

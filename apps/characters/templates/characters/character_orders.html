@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% load eve_formats %}
+{% block title %}{{ character.character_name }} Market Orders - EVE WATCH{% endblock %}
+
+{% block content %}
+    <div class="p-6 max-w-[1200px]">
+        <div class="flex items-center gap-4 mb-5">
+            <img src="{{ character.portrait_url }}" alt="" class="w-14 h-14 rounded-full shadow-sm flex-shrink-0">
+            <div>
+                <h2 class="text-xl font-medium leading-tight">{{ character.character_name }}</h2>
+                <p class="text-sm text-eve-muted mt-0.5">Market Orders</p>
+            </div>
+            <div class="ml-auto flex gap-4">
+                {% if filter_tab == 'active' %}
+                    <div class="text-right">
+                        <div class="text-[0.65rem] uppercase tracking-wider text-eve-muted">Sell Volume</div>
+                        <div class="text-sm font-mono font-medium text-eve-positive">{{ total_sell|isk }}</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-[0.65rem] uppercase tracking-wider text-eve-muted">Buy Volume</div>
+                        <div class="text-sm font-mono font-medium text-eve-negative">{{ total_buy|isk }}</div>
+                    </div>
+                {% endif %}
+                <div class="text-right">
+                    <div class="text-[0.65rem] uppercase tracking-wider text-eve-muted">Orders</div>
+                    <div class="text-sm font-mono font-medium">{{ active_count }}</div>
+                </div>
+            </div>
+        </div>
+
+        {% include "_partials/token_expired_warning.html" %}
+
+        <!-- Tab toggle -->
+        <div class="flex gap-1 mb-4">
+            <a href="?tab=active{% if filter_query %}&q={{ filter_query }}{% endif %}{% if filter_side %}&side={{ filter_side }}{% endif %}"
+               class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-medium no-underline transition-colors
+               {% if filter_tab == 'active' %}bg-eve-accent text-white{% else %}bg-eve-panel text-eve-muted hover:text-eve-text{% endif %}">
+                <span class="material-icons text-sm">store</span> Active
+            </a>
+            <a href="?tab=history{% if filter_query %}&q={{ filter_query }}{% endif %}{% if filter_side %}&side={{ filter_side }}{% endif %}"
+               class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-medium no-underline transition-colors
+               {% if filter_tab == 'history' %}bg-eve-accent text-white{% else %}bg-eve-panel text-eve-muted hover:text-eve-text{% endif %}">
+                <span class="material-icons text-sm">history</span> History
+            </a>
+        </div>
+
+        <!-- Filters -->
+        <form method="get"
+              class="flex items-center gap-2 flex-wrap p-2.5 mb-4 bg-eve-surface rounded-xl border border-eve-border shadow-sm">
+            <input type="hidden" name="tab" value="{{ filter_tab }}">
+            <div class="flex items-center gap-1.5 flex-1 min-w-[160px]">
+                <span class="material-icons text-lg text-eve-muted">search</span>
+                <input type="text" name="q" value="{{ filter_query }}" placeholder="Search item or location..."
+                       class="flex-1 border-none outline-none font-[inherit] text-sm bg-transparent text-eve-text placeholder:text-eve-muted">
+            </div>
+            <select name="side"
+                    class="px-2.5 py-1.5 border border-eve-border rounded-lg bg-eve-surface font-[inherit] text-xs text-eve-text cursor-pointer">
+                <option value="">All Orders</option>
+                <option value="sell" {% if filter_side == 'sell' %}selected{% endif %}>Sell Only</option>
+                <option value="buy" {% if filter_side == 'buy' %}selected{% endif %}>Buy Only</option>
+            </select>
+            <button type="submit"
+                    class="inline-flex items-center gap-1 px-3.5 py-1.5 border-none rounded-lg bg-eve-accent text-white font-[inherit] text-xs font-medium cursor-pointer transition-opacity hover:opacity-90">
+                <span class="material-icons text-lg">filter_list</span> Apply
+            </button>
+            {% if filter_query or filter_side %}
+                <a href="?tab={{ filter_tab }}"
+                   class="text-xs text-eve-muted no-underline hover:text-eve-negative">Clear</a>
+            {% endif %}
+        </form>
+
+        <!-- Orders table -->
+        {% if orders %}
+            <div class="bg-eve-surface rounded-xl border border-eve-border shadow-sm overflow-hidden">
+                <table class="w-full border-collapse text-xs">
+                    <thead>
+                    <tr>
+                        <th class="text-left px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border">Side</th>
+                        <th class="text-left px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border">Item</th>
+                        <th class="text-right px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border">Price</th>
+                        <th class="text-right px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border hidden md:table-cell" title="Jita 4-4 reference price (buy side for buy orders, sell side for sell orders)">Jita</th>
+                        <th class="text-right px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border hidden md:table-cell" title="% difference from Jita reference">Δ</th>
+                        <th class="text-right px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border">Qty</th>
+                        <th class="text-right px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border hidden sm:table-cell">Total</th>
+                        <th class="text-left px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border hidden md:table-cell">Location</th>
+                        <th class="text-left px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border hidden lg:table-cell">Issued</th>
+                        {% if filter_tab == 'history' %}
+                            <th class="text-left px-2.5 py-2 text-[0.7rem] font-medium uppercase tracking-wider text-eve-muted border-b-2 border-eve-border">State</th>
+                        {% endif %}
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for o in orders %}
+                        <tr class="hover:bg-eve-panel transition-colors">
+                            <td class="px-2.5 py-2 border-b border-eve-border">
+                                {% if o.is_buy %}
+                                    <span class="text-[0.65rem] px-1.5 py-px rounded bg-eve-negative-dim text-eve-negative font-medium uppercase">Buy</span>
+                                {% else %}
+                                    <span class="text-[0.65rem] px-1.5 py-px rounded bg-eve-positive-dim text-eve-positive font-medium uppercase">Sell</span>
+                                {% endif %}
+                            </td>
+                            <td class="px-2.5 py-2 border-b border-eve-border">
+                                <div class="flex items-center gap-2">
+                                    {% if o.icon_url %}
+                                        <img src="{{ o.icon_url }}?size=32" alt="" class="w-6 h-6 rounded flex-shrink-0" loading="lazy">
+                                    {% endif %}
+                                    <span class="font-medium">{{ o.type_name }}</span>
+                                </div>
+                            </td>
+                            <td class="text-right px-2.5 py-2 border-b border-eve-border font-mono">{{ o.price|num_fmt }}</td>
+                            <td class="text-right px-2.5 py-2 border-b border-eve-border font-mono text-eve-muted hidden md:table-cell">
+                                {% if o.jita_price %}{{ o.jita_price|num_fmt }}{% else %}—{% endif %}
+                            </td>
+                            <td class="text-right px-2.5 py-2 border-b border-eve-border font-mono hidden md:table-cell">
+                                {% if o.price_delta_pct != None %}
+                                    <span class="{% if o.price_delta_pct > 0 %}text-eve-positive{% elif o.price_delta_pct < 0 %}text-eve-negative{% else %}text-eve-muted{% endif %}">
+                                        {% if o.price_delta_pct >= 0 %}+{% endif %}{{ o.price_delta_pct|floatformat:1 }}%
+                                    </span>
+                                {% else %}<span class="text-eve-muted">—</span>{% endif %}
+                            </td>
+                            <td class="text-right px-2.5 py-2 border-b border-eve-border font-mono">
+                                {{ o.volume_remain|num_fmt }}<span class="text-eve-muted">/{{ o.volume_total|num_fmt }}</span>
+                            </td>
+                            <td class="text-right px-2.5 py-2 border-b border-eve-border font-mono hidden sm:table-cell">{{ o.order_total|num_fmt }}</td>
+                            <td class="px-2.5 py-2 border-b border-eve-border max-w-[260px] truncate hidden md:table-cell" title="{{ o.location }}">{{ o.location }}</td>
+                            <td class="px-2.5 py-2 border-b border-eve-border text-eve-muted whitespace-nowrap hidden lg:table-cell">{{ o.issued }}</td>
+                            {% if filter_tab == 'history' %}
+                                <td class="px-2.5 py-2 border-b border-eve-border">
+                                    <span class="text-[0.65rem] px-1.5 py-px rounded bg-eve-panel text-eve-muted whitespace-nowrap">{{ o.state }}</span>
+                                </td>
+                            {% endif %}
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="text-sm text-eve-muted p-6">
+                No {% if filter_tab == 'history' %}historical{% else %}active{% endif %} orders{% if filter_query or filter_side %} matching your filters{% endif %}.
+            </p>
+        {% endif %}
+    </div>
+{% endblock %}
